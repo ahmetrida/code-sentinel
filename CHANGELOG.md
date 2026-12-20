@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Rename the project, Python package, and command to Codifier. Install the new package and use `codifier scan` in terminal scripts and CI.
+- Launch Ruff directly when available to reduce startup time during multi-file scans.
+- Show scan status, Python file counts, and quality gate thresholds separately. Return exit code 2 when no supported Python files are found.
 
 ## v0.1.0
 

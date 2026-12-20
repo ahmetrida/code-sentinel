@@ -44,6 +44,12 @@ def discover(root: Path):
                 yield path
 
 def scan(root: Path):
+    findings, _ = scan_project(root)
+    return findings
+
+
+def scan_project(root: Path):
+    """Return findings and the number of Python files analysed."""
     root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Scan root must be a directory.")
@@ -84,4 +90,4 @@ def scan(root: Path):
                 "message": item["message"], "suggested_action": "Review the Ruff rule and correct the source.",
                 "analyser": "ruff",
             })
-    return findings + detect_duplicates(sources)
+    return findings + detect_duplicates(sources), len(sources)

@@ -84,6 +84,6 @@ Keep the executable and `scan .` from your platform's command. Change the option
 | Coverage Shows As Unavailable | Generate a coverage XML report with the project's test tools, then provide it with `--coverage`. You only need coverage if you want to see or require it. |
 | The Scan Is Incomplete | Read the terminal error or gate details. Check the folder, supplied files, input sizes, and OSV availability if enabled. Fix the reported issue and retry. |
 
-An exit code is a number the command returns to the terminal or CI. `0` means the gate passed, `1` means it failed, and `2` means the scan was incomplete or the command was invalid. A gate can fail and still produce a report.
+An exit code is a number the command returns to the terminal or CI. `0` means the gate passed, `1` means it failed, and `2` means the scan was incomplete, no supported Python files were found, or the command was invalid. A scan can complete and still fail the gate. Check the report for the finding count, limits, and reason.
 
 [Supported Features And Limits](support.md)
