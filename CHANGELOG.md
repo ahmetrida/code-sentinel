@@ -1,0 +1,12 @@
+# Changelog
+
+## v0.1.0
+
+First release for Python 3.11 and later.
+
+- Scan Python projects for syntax errors, selected Ruff bug and security rules, complexity, and duplicate token blocks.
+- Inventory dependencies from root manifests and optionally check exact PyPI pins against OSV.
+- Import aggregate line coverage from existing XML reports. Apply configurable quality gates with exit codes for pass, fail, and incomplete scans.
+- Generate terminal, JSON, and standalone HTML reports. Default scans run offline and read project files without executing them.
+
+Duplication checks compare aligned 50-token blocks. Advisory checks cover exact pins in root manifests. Dependency resolution and transitive advisory checks are outside this release.
