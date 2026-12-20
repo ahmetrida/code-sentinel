@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 from .scanner import scan
+from .dependencies import inventory
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="code-sentinel")
@@ -14,12 +15,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         findings = scan(args.root)
+        dependencies = inventory(args.root.resolve(strict=True))
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Scan incomplete: {error}", file=sys.stderr)
         return 2
     for finding in findings:
         print(f"{finding['path']}:{finding['line']}:{finding['column']} {finding['rule']} {finding['message']}")
     print(f"{len(findings)} finding(s)")
+    print(f"{len(dependencies)} declared dependency entry(s)")
+    for entry in dependencies:
+        print(f"{entry['manifest']} [{entry['group']}]: {entry['requirement']!r}")
     return int(bool(findings))
 
 if __name__ == "__main__":
