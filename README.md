@@ -35,9 +35,33 @@ The core analysis will run locally without a server, database or account.
 | Quality gates | Configurable limits and clear exit codes |
 | Reporting | Terminal, JSON and standalone HTML |
 
+## Usage
+
+Install from a checkout with Python 3.11 or newer.
+
+```sh
+python -m pip install .
+code-sentinel scan .
+code-sentinel scan . --format json --output report.json
+code-sentinel scan . --format html --output report.html --coverage coverage.xml --min-coverage 80
+```
+
+Reports go to stdout by default. Use `--output` to write a new file.
+The default gate allows zero errors and warnings. Set `--max-errors`
+and `--max-warnings` to allow findings up to those limits.
+Coverage is optional unless `--min-coverage` requires it. Coverage input
+must be a UTF-8 XML report of at most 2 MB with a root `coverage`
+element and a `line-rate` between 0 and 1.
+
+Exit codes are 0 for a passing gate, 1 for a failed gate, and 2 for
+an incomplete scan or invalid invocation. Missing required coverage
+makes the gate incomplete. The dependency inventory does not check advisories.
+
 ## Development
 
-Code Sentinel is currently in development. Installation and usage instructions will be published with the first working release.
+```sh
+python -m unittest discover -s tests -v
+```
 
 See the [Technical Specification](docs/design.md) for the analysis model, supported inputs and release criteria.
 

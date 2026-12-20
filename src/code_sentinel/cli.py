@@ -4,28 +4,48 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .scanner import scan
+from .coverage import read_coverage
 from .dependencies import inventory
+from .gates import evaluate
+from .reporting import make_report, render_html, render_json, render_terminal
+from .scanner import scan
+
+RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_html}
+EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="code-sentinel")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("scan", help="Analyse Python sources")
     command.add_argument("root", type=Path)
+    command.add_argument("--format", choices=RENDERERS, default="terminal")
+    command.add_argument("--output", type=Path, help="Write to a new file instead of stdout")
+    command.add_argument("--coverage", type=Path, help="Import an existing coverage XML report")
+    command.add_argument("--max-errors", type=int, default=0)
+    command.add_argument("--max-warnings", type=int, default=0)
+    command.add_argument("--min-coverage", type=float, help="Require this line coverage percentage")
     args = parser.parse_args(argv)
+    thresholds = {
+        "max_errors": args.max_errors,
+        "max_warnings": args.max_warnings,
+        "min_coverage": args.min_coverage,
+    }
     try:
-        findings = scan(args.root)
-        dependencies = inventory(args.root.resolve(strict=True))
+        root = args.root.resolve(strict=True)
+        coverage = read_coverage(args.coverage)
+        findings = scan(root)
+        gate = evaluate(findings, coverage, **thresholds)
+        report = make_report(findings, inventory(root), coverage, gate, thresholds)
+        rendered = RENDERERS[args.format](report)
+        if args.output is None:
+            sys.stdout.write(rendered)
+        else:
+            with args.output.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(rendered)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Scan incomplete: {error}", file=sys.stderr)
         return 2
-    for finding in findings:
-        print(f"{finding['path']}:{finding['line']}:{finding['column']} {finding['rule']} {finding['message']}")
-    print(f"{len(findings)} finding(s)")
-    print(f"{len(dependencies)} declared dependency entry(s)")
-    for entry in dependencies:
-        print(f"{entry['manifest']} [{entry['group']}]: {entry['requirement']!r}")
-    return int(bool(findings))
+    return EXIT_CODES[gate["status"]]
 
 if __name__ == "__main__":
     raise SystemExit(main())
