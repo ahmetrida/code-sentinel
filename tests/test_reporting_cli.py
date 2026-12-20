@@ -61,6 +61,20 @@ class ReportingCliTests(unittest.TestCase):
         self.assertEqual(report["gate"]["warnings"], 1)
         self.assertEqual(report["findings"][0]["rule"], "F401")
 
+    def test_invalid_dependency_declarations_return_error(self):
+        manifest = self.root / "pyproject.toml"
+        for contents in (
+            'project = "invalid"',
+            '[project]\noptional-dependencies = []',
+            '[project]\ndependencies = "example"',
+            "[project]\ndependencies = [42]",
+        ):
+            with self.subTest(contents=contents):
+                manifest.write_text(contents, encoding="utf-8")
+                code, output, errors = self.run_scan("--format", "json")
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("pyproject.toml", errors)
+
     def test_html_escapes_report_and_redacts_direct_url(self):
         (self.root / "pyproject.toml").write_text(
             '[project.optional-dependencies]\n"<script>" = '

@@ -18,9 +18,15 @@ def inventory(root):
             raise ValueError(f"Manifest exceeds size limit: {name}")
         if name == "pyproject.toml":
             project = tomllib.loads(data.decode("utf-8")).get("project", {})
-            groups = {"default": project.get("dependencies", [])}
-            groups.update(project.get("optional-dependencies", {}))
-            for group, entries in groups.items():
+            if not isinstance(project, dict):
+                raise ValueError("Expected a project table in pyproject.toml.")
+            optional = project.get("optional-dependencies", {})
+            if not isinstance(optional, dict):
+                raise ValueError("Expected an optional-dependencies table in pyproject.toml.")
+            groups = [("default", project.get("dependencies", [])), *optional.items()]
+            for group, entries in groups:
+                if not isinstance(entries, list) or not all(isinstance(entry, str) for entry in entries):
+                    raise ValueError("Expected dependency lists of strings in pyproject.toml.")
                 for entry in entries:
                     result.append({"manifest": name, "group": group, "requirement": entry})
         else:
