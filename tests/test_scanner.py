@@ -3,6 +3,7 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from code_sentinel.cli import main
 from code_sentinel.scanner import discover, scan
@@ -25,6 +26,37 @@ class ScannerTests(unittest.TestCase):
     def test_clean_source(self):
         (self.root / "app.py").write_text("print(1)")
         self.assertEqual(scan(self.root), [])
+
+    def test_discovery_skips_external_symlink(self):
+        with tempfile.TemporaryDirectory() as external:
+            target = Path(external) / "external.py"
+            target.write_text("import os", encoding="utf-8")
+            try:
+                (self.root / "linked.py").symlink_to(target)
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Creating symlinks requires privileges on this runner")
+                raise
+            self.assertEqual(list(discover(self.root)), [])
+
+    def test_syntax_error_is_a_finding(self):
+        (self.root / "broken.py").write_text("def broken(:\n", encoding="utf-8")
+        finding = scan(self.root)[0]
+        self.assertEqual(finding["rule"], "invalid-syntax")
+        self.assertEqual(finding["severity"], "error")
+        self.assertEqual((finding["path"], finding["line"]), ("broken.py", 1))
+
+    def test_source_size_limit(self):
+        (self.root / "app.py").write_bytes(b"print(1)")
+        with patch("code_sentinel.scanner.MAX_BYTES", 7):
+            with self.assertRaisesRegex(ValueError, "Source exceeds size limit"):
+                scan(self.root)
+
+    def test_source_count_limit(self):
+        (self.root / "app.py").write_bytes(b"print(1)")
+        with patch("code_sentinel.scanner.MAX_FILES", 0):
+            with self.assertRaisesRegex(ValueError, "Source count exceeds scan limit"):
+                scan(self.root)
 
     def test_unused_import(self):
         (self.root / "app.py").write_text("import os")
