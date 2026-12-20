@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1
 
 - Rename the project, Python package, and command to Codifier. Install the new package and use `codifier scan` in terminal scripts and CI.
 - Launch Ruff directly when available to reduce startup time during multi-file scans.

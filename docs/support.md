@@ -1,6 +1,6 @@
 # Supported Features And Limits
 
-This page describes the Codifier development version.
+This page describes Codifier v0.1.1.
 
 ## Best Fit
 
