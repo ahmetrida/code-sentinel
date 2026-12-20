@@ -7,6 +7,7 @@ import sys
 
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
 MAX_BYTES = 2_000_000
+MAX_FILES = 1000
 
 def discover(root: Path):
     def on_error(error):
@@ -26,7 +27,9 @@ def scan(root: Path):
     if not root.is_dir():
         raise ValueError("Scan root must be a directory.")
     findings = []
-    for path in discover(root):
+    for index, path in enumerate(discover(root)):
+        if index >= MAX_FILES:
+            raise ValueError("Source count exceeds scan limit.")
         relative = path.relative_to(root).as_posix()
         with path.open("rb") as source:
             data = source.read(MAX_BYTES + 1)
@@ -34,8 +37,8 @@ def scan(root: Path):
             raise ValueError(f"Source exceeds size limit: {relative}")
         result = subprocess.run(
             [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
-             "--select", "E9,F", "--output-format", "json", "--stdin-filename", "source.py", "-"],
-            input=data, capture_output=True, timeout=30, cwd=root,
+             "--no-fix", "--select", "E9,F", "--output-format", "json", "--stdin-filename", "source.py", "-"],
+            input=data, capture_output=True, timeout=30, cwd=Path(__file__).resolve().parent,
         )
         if result.returncode not in (0, 1):
             raise RuntimeError(f"Ruff failed for {relative}")
