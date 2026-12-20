@@ -1,11 +1,21 @@
-# Code Sentinel
+<h1 align="center">
+  <img src="docs/assets/code-sentinel-hero.svg" alt="Code Sentinel — Local-first code quality scans for Python" width="900">
+</h1>
 
-Local-first code quality scans for Python projects. Get actionable findings in the terminal, JSON, or a standalone HTML report.
+<p align="center">
+  Find Python bugs, security warnings, and repeated code. Read the results in the terminal, JSON, or a standalone HTML report.
+</p>
 
-[![Latest Release](https://img.shields.io/github/v/release/ahmetrida/code-sentinel?label=release)](https://github.com/ahmetrida/code-sentinel/releases/latest)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](#quick-start)
-[![Python Scanner Tests](https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml/badge.svg?branch=main)](https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml)
-[![MIT Licence](https://img.shields.io/badge/Licence-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="#quick-start"><img src="docs/assets/quick-start.svg" alt="Quick Start" width="142"></a>
+  <a href="docs/beginner-guide.md"><img src="docs/assets/beginner-guide.svg" alt="Beginner Guide" width="184"></a>
+  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest"><img src="docs/assets/latest-release.svg" alt="Latest Release" width="174"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml"><img src="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml/badge.svg?branch=main" alt="Python Scanner Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-MIT-blue" alt="MIT Licence"></a>
+</p>
 
 ## Quick Start
 
