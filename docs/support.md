@@ -1,12 +1,12 @@
 # Supported Features And Limits
 
-This page describes Code Sentinel v0.1.0.
+This page describes the Codifier development version.
 
 ## Best Fit
 
-Use Code Sentinel on small Python projects that fit the scan limits below. Examples include learning exercises, scripts, command-line tools, libraries, and the Python part of a small web app or API. It can check ordinary Python files in frameworks such as Flask, Django, and FastAPI. It does not understand framework-specific behavior, templates, or routes at runtime.
+Use Codifier on small Python projects that fit the scan limits below. Examples include learning exercises, scripts, command-line tools, libraries, and the Python part of a small web app or API. It can check ordinary Python files in frameworks such as Flask, Django, and FastAPI. It does not understand framework-specific behavior, templates, or routes at runtime.
 
-It scans files ending in `.py`, including Python tests written as `.py` files. In a mixed-language project it checks only those files. JavaScript, TypeScript, Java, C, C++, other languages, Jupyter notebooks (`.ipynb`), and Python stub files (`.pyi`) are outside v0.1.0.
+It scans files ending in `.py`, including Python tests written as `.py` files. In a mixed-language project it checks only those files. JavaScript, TypeScript, Java, C, C++, other languages, Jupyter notebooks (`.ipynb`), and Python stub files (`.pyi`) are unsupported.
 
 Run the CLI with Python 3.11 or newer. Project CI runs on Linux, macOS, and Windows with Python 3.11.
 
@@ -25,11 +25,11 @@ Run the CLI with Python 3.11 or newer. Project CI runs on Linux, macOS, and Wind
 | Reports | Terminal output, JSON for scripts and CI, and an offline HTML report that opens in a browser | No hosted dashboard, accounts, database, IDE extension, or report history. Existing report files are protected from overwrites. |
 | Automation | CLI exit codes work in CI. This repository tests the tool with GitHub Actions. | There is no dedicated GitHub Action or automatic PR annotation. |
 
-The scan reads files without importing or running project code. It does not install project dependencies or change source files. Install Code Sentinel separately. Network access is used by the installer and by optional OSV checks.
+The scan reads files without importing or running project code. It does not install project dependencies or change source files. Install Codifier separately. Network access is used by the installer and by optional OSV checks.
 
 ## Scan Limits
 
-| Input | v0.1.0 Limit |
+| Input | Limit |
 | --- | --- |
 | Python Sources | 1,000 files, 2 MB per file, and 20 MB in total |
 | Duplicate Analysis | 100,000 significant tokens across successfully tokenized files |

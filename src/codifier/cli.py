@@ -15,7 +15,7 @@ RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_ht
 EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="code-sentinel")
+    parser = argparse.ArgumentParser(prog="codifier")
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("scan", help="Analyse Python sources")
     command.add_argument("root", type=Path)

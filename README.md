@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
-    <img src="docs/assets/hero-light.webp" alt="Code Sentinel — Local-First Code Quality Scans For Python" width="884">
+    <img src="docs/assets/hero-light.webp" alt="Codifier — Local-First Code Quality Scans For Python" width="884">
   </picture>
 </h1>
 
@@ -14,11 +14,11 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/beginner-guide-dark.webp">
     <img src="docs/assets/beginner-guide-light.webp" alt="Beginner Guide" width="178">
   </picture></a>
-  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest"><picture>
+  <a href="https://github.com/ahmetrida/codifier/releases/latest"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/latest-release-dark.webp">
     <img src="docs/assets/latest-release-light.webp" alt="Latest Release" width="169">
   </picture></a>
-  <a href="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml"><picture>
+  <a href="https://github.com/ahmetrida/codifier/actions/workflows/python-tests.yml"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ci-checks-dark.webp">
     <img src="docs/assets/ci-checks-light.webp" alt="CI Checks" width="128">
   </picture></a>
@@ -30,12 +30,12 @@
 
 ## Quick Start
 
-Install the release with Python 3.11 or later, then run these commands from a project directory. New to the terminal? Follow the [Beginner Guide](docs/beginner-guide.md).
+Install Codifier from the GitHub source archive with Python 3.11 or later, then run these commands from a project directory. New to the terminal? Follow the [Beginner Guide](docs/beginner-guide.md).
 
 ```sh
-python -m pip install https://github.com/ahmetrida/code-sentinel/releases/download/v0.1.0/code_sentinel-0.1.0-py3-none-any.whl
-code-sentinel scan .
-code-sentinel scan . --format html --output report.html
+python -m pip install https://github.com/ahmetrida/codifier/archive/refs/heads/main.zip
+codifier scan .
+codifier scan . --format html --output report.html
 ```
 
 Open `report.html` in a browser. For automation, use `--format json`. Reports go to stdout by default. Pass `--output` to write a new file.
@@ -49,7 +49,7 @@ Open `report.html` in a browser. For automation, use `--format json`. Reports go
 | Dependencies | Root manifest inventory and optional OSV checks for exact PyPI pins |
 | Coverage | Aggregate line coverage from an existing XML report |
 
-Code Sentinel works best on small Python projects. Default scans are offline and read source without running it. See [Supported Features And Limits](docs/support.md) for file types, unsupported tools and features, scan limits, and future scope.
+Codifier works best on small Python projects. Default scans are offline and read source without running it. See [Supported Features And Limits](docs/support.md) for file types, unsupported tools and features, scan limits, and future scope.
 
 ## Quality Gates
 
@@ -64,7 +64,7 @@ Scans allow zero errors and warnings by default. Set `--max-errors` or `--max-wa
 ## Dependency Advisories
 
 ```sh
-code-sentinel scan . --check-advisories
+codifier scan . --check-advisories
 ```
 
 This option sends package names and exact `==` pins from root manifests to the [Public OSV API](https://google.github.io/osv.dev/api/). Use it only with declarations that can be shared. Matches count as warnings. Skipped declarations or a failed lookup make the scan incomplete.

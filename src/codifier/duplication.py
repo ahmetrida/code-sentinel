@@ -35,7 +35,7 @@ def detect_duplicates(sources):
                     "line": line, "column": column + 1,
                     "message": f"Repeated token block; first occurrence: {original_path}:{original_line}",
                     "suggested_action": "Review whether shared logic can be extracted.",
-                    "analyser": "code-sentinel",
+                    "analyser": "codifier",
                 })
             else:
                 seen[key] = (path, line)
