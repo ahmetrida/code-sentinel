@@ -9,7 +9,7 @@ from .coverage import read_coverage
 from .dependencies import inventory
 from .gates import evaluate
 from .reporting import make_report, render_html, render_json, render_terminal
-from .scanner import scan
+from .scanner import scan_project
 
 RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_html}
 EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
@@ -36,17 +36,26 @@ def main(argv=None):
     try:
         root = args.root.resolve(strict=True)
         coverage = read_coverage(args.coverage)
-        findings = scan(root)
+        findings, python_files = scan_project(root)
         dependencies = inventory(root)
         advisory_check = None
-        if args.check_advisories:
+        if args.check_advisories and python_files:
             advisory_findings, advisory_check = check_advisories(dependencies)
             findings.extend(advisory_findings)
         gate = evaluate(findings, coverage, **thresholds)
         if advisory_check and advisory_check["status"] != "complete":
             gate["status"] = "incomplete"
             gate["failures"].append("Advisory checks require exact PyPI pins.")
-        report = make_report(findings, dependencies, coverage, gate, thresholds, advisory_check)
+        scan_status = "incomplete" if gate["status"] == "incomplete" else "completed"
+        if not python_files:
+            scan_status = "unsupported"
+            gate["status"] = "incomplete"
+            gate["failures"].insert(0, "No supported Python files were found in the scan folder.")
+            if args.check_advisories:
+                advisory_check = {"status": "not_run", "checked": 0, "skipped": 0}
+        scan_summary = {"status": scan_status, "python_files": python_files}
+        report = make_report(findings, dependencies, coverage, gate, thresholds,
+                             scan_summary, advisory_check)
         rendered = RENDERERS[args.format](report)
         if args.output is None:
             sys.stdout.write(rendered)

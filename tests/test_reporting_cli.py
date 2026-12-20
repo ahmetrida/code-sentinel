@@ -14,6 +14,8 @@ class ReportingCliTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        self.source = self.root / "app.py"
+        self.source.write_text("print(1)\n", encoding="utf-8")
 
     def run_scan(self, *args):
         stdout = io.StringIO()
@@ -44,6 +46,46 @@ class ReportingCliTests(unittest.TestCase):
         self.assertEqual((code, errors), (2, ""))
         self.assertEqual(report["coverage"]["status"], "unavailable")
         self.assertEqual(report["gate"]["status"], "incomplete")
+        self.assertEqual(report["scan"], {"status": "incomplete", "python_files": 1})
+
+    def test_completed_scan_can_fail_the_gate(self):
+        self.source.write_text("import os\n", encoding="utf-8")
+        reason = "Warning threshold exceeded: found 1, allowed 0."
+        code, terminal, errors = self.run_scan()
+        self.assertEqual((code, errors), (1, ""))
+        for text in ("Scan: COMPLETED", "Quality gate: FAILED", "Maximum warnings: 0", reason):
+            self.assertIn(text, terminal)
+        code, output, _ = self.run_scan("--format", "json")
+        report = json.loads(output)
+        self.assertEqual(code, 1)
+        self.assertEqual(report["scan"], {"status": "completed", "python_files": 1})
+        self.assertEqual(report["gate"]["failures"], [reason])
+        code, html, _ = self.run_scan("--format", "html")
+        self.assertEqual(code, 1)
+        for text in ("<strong>COMPLETED</strong>", "<strong>FAILED</strong>", reason):
+            self.assertIn(text, html)
+
+    def test_scan_without_supported_files_cannot_pass(self):
+        self.source.unlink()
+        for filename in (None, "app.js"):
+            with self.subTest(filename=filename):
+                if filename is not None:
+                    (self.root / filename).write_text("console.log(1)", encoding="utf-8")
+                code, output, errors = self.run_scan("--format", "json")
+                report = json.loads(output)
+                self.assertEqual((code, errors), (2, ""))
+                self.assertEqual(report["scan"], {"status": "unsupported", "python_files": 0})
+                self.assertEqual(report["gate"]["status"], "incomplete")
+                self.assertIn("No supported Python files", report["gate"]["failures"][0])
+
+    def test_unsupported_scan_skips_advisory_lookup(self):
+        self.source.unlink()
+        (self.root / "requirements.txt").write_text("example==1.0\n", encoding="utf-8")
+        with patch("codifier.cli.check_advisories") as lookup:
+            code, output, _ = self.run_scan("--format", "json", "--check-advisories")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output)["advisory_check"]["status"], "not_run")
+        lookup.assert_not_called()
 
     def test_invalid_coverage_returns_error(self):
         coverage = self.root / "coverage.xml"
