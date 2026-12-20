@@ -10,7 +10,8 @@
 
 <p align="center">
   <a href="#overview">Overview</a> ·
-  <a href="#planned-capabilities">Capabilities</a> ·
+  <a href="#capabilities">Capabilities</a> ·
+  <a href="#usage">Usage</a> ·
   <a href="#development">Development</a> ·
   <a href="#licence">Licence</a>
 </p>
@@ -21,16 +22,16 @@
 
 A code review tool that brings common static analysis checks into one readable report. The initial focus is Python projects, with a command-line interface and a standalone HTML report.
 
-The core analysis will run locally without a server, database or account.
+The core analysis runs locally without a server, database or account.
 
-## Planned Capabilities
+## Capabilities
 
 | Area | Initial scope |
 | --- | --- |
 | Reliability | Syntax errors and supported bug rules |
 | Maintainability | Complexity, unused imports and duplicate code |
 | Security | Selected static security rules |
-| Dependencies | Declared dependency inventory and optional advisory checks |
+| Dependencies | Declared dependency inventory from root manifests |
 | Coverage | Import existing test coverage reports |
 | Quality gates | Configurable limits and clear exit codes |
 | Reporting | Terminal, JSON and standalone HTML |

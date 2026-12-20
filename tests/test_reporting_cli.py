@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from code_sentinel.cli import main
 
@@ -52,6 +53,14 @@ class ReportingCliTests(unittest.TestCase):
                 code, output, errors = self.run_scan("--coverage", coverage)
                 self.assertEqual((code, output), (2, ""))
                 self.assertIn("Scan incomplete", errors)
+
+    def test_oversized_coverage_returns_error(self):
+        coverage = self.root / "coverage.xml"
+        coverage.write_text('<coverage line-rate="0.29"/>', encoding="utf-8")
+        with patch("code_sentinel.coverage.MAX_BYTES", 16):
+            code, output, errors = self.run_scan("--coverage", coverage)
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("Coverage report exceeds size limit", errors)
 
     def test_finding_threshold(self):
         (self.root / "app.py").write_text("import os\n", encoding="utf-8")
