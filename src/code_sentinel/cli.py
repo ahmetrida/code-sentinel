@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .advisories import check_advisories
 from .coverage import read_coverage
 from .dependencies import inventory
 from .gates import evaluate
@@ -24,6 +25,8 @@ def main(argv=None):
     command.add_argument("--max-errors", type=int, default=0)
     command.add_argument("--max-warnings", type=int, default=0)
     command.add_argument("--min-coverage", type=float, help="Require this line coverage percentage")
+    command.add_argument("--check-advisories", action="store_true",
+                         help="Send exact PyPI package pins to OSV for advisory checks")
     args = parser.parse_args(argv)
     thresholds = {
         "max_errors": args.max_errors,
@@ -34,8 +37,16 @@ def main(argv=None):
         root = args.root.resolve(strict=True)
         coverage = read_coverage(args.coverage)
         findings = scan(root)
+        dependencies = inventory(root)
+        advisory_check = None
+        if args.check_advisories:
+            advisory_findings, advisory_check = check_advisories(dependencies)
+            findings.extend(advisory_findings)
         gate = evaluate(findings, coverage, **thresholds)
-        report = make_report(findings, inventory(root), coverage, gate, thresholds)
+        if advisory_check and advisory_check["status"] != "complete":
+            gate["status"] = "incomplete"
+            gate["failures"].append("Advisory checks require exact PyPI pins.")
+        report = make_report(findings, dependencies, coverage, gate, thresholds, advisory_check)
         rendered = RENDERERS[args.format](report)
         if args.output is None:
             sys.stdout.write(rendered)

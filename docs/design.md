@@ -13,7 +13,7 @@ Provide a portable code review workflow for Python repositories. Collect finding
 | Complexity | Report cyclomatic complexity by function with a configurable threshold. |
 | Duplication | Detect repeated token sequences. Report locations and document the minimum block size. |
 | Security | Integrate selected static security rules. Findings indicate potential problems and require review. |
-| Dependencies | Read supported dependency manifests. An optional advisory check requires an explicit network opt-in or a local advisory source. |
+| Dependencies | Read root dependency manifests. The optional OSV batch check sends exact PyPI pins only with explicit network opt-in. It checks up to 1,000 unique pins and marks skipped declarations or failed lookups incomplete. |
 | Coverage | Read an existing coverage XML report. Mark coverage unavailable if no valid input exists. |
 | Output | Terminal summary, JSON findings and self-contained HTML. No CDN resources. |
 | Policy | Fail when configured finding thresholds are exceeded. Distinguish scanner errors from gate failures. |

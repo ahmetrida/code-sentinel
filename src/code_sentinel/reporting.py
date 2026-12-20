@@ -13,12 +13,15 @@ def safe_requirement(requirement):
     return "[non-standard declaration omitted]"
 
 
-def make_report(findings, dependencies, coverage, gate, thresholds):
+def make_report(findings, dependencies, coverage, gate, thresholds, advisory_check=None):
     return {
         "schema_version": 1,
         "gate": gate,
         "thresholds": thresholds,
         "coverage": coverage,
+        "advisory_check": advisory_check if advisory_check is not None else {
+            "status": "disabled", "checked": 0, "skipped": 0,
+        },
         "findings": findings,
         "dependencies": [
             {**entry, "requirement": safe_requirement(entry["requirement"])}
@@ -27,7 +30,7 @@ def make_report(findings, dependencies, coverage, gate, thresholds):
         "limitations": [
             "Static findings require review.",
             "Duplication compares aligned 50-token blocks.",
-            "Dependency inventory does not check vulnerabilities.",
+            "Optional advisory checks cover exact PyPI pins in root manifests only.",
             "Imported coverage is supplied by the caller and is not independently verified.",
         ],
     }
@@ -42,9 +45,15 @@ def _coverage_label(coverage):
     return "Unavailable" if rate is None else f"{rate:.2%}"
 
 
+def _advisory_label(check):
+    return (f"{check['status'].capitalize()} · {check['checked']} unique pin(s) checked, "
+            f"{check['skipped']} declaration(s) skipped")
+
+
 def render_terminal(report):
     lines = [f"Quality gate: {report['gate']['status'].upper()}",
-             f"Line coverage: {_coverage_label(report['coverage'])}"]
+             f"Line coverage: {_coverage_label(report['coverage'])}",
+             f"Dependency advisories: {_advisory_label(report['advisory_check'])}"]
     for finding in report["findings"]:
         lines.append(f"{finding['path']}:{finding['line']}:{finding['column']} "
                      f"{finding['rule']} {finding['message']}")
@@ -104,6 +113,6 @@ th {{background:#8882}} h2 {{margin-top:2rem}}
 <h2>Findings</h2><div class="scroll"><table><thead><tr>
 <th>File</th><th>Line</th><th>Column</th><th>Rule</th><th>Category</th><th>Severity</th><th>Finding</th><th>Suggested Action</th><th>Analyser</th>
 </tr></thead><tbody>{findings}</tbody></table></div>
-<h2>Dependency Inventory</h2><div class="scroll"><table><thead><tr><th>Manifest</th><th>Group</th><th>Requirement</th></tr></thead><tbody>{dependencies}</tbody></table></div>
+<h2>Dependency Inventory</h2><p>Advisory check: {cell(_advisory_label(report["advisory_check"]))}</p><div class="scroll"><table><thead><tr><th>Manifest</th><th>Group</th><th>Requirement</th></tr></thead><tbody>{dependencies}</tbody></table></div>
 <h2>Limitations</h2><ul>{limitations}</ul>
 </body></html>"""
