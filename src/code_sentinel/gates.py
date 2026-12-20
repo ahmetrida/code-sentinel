@@ -18,7 +18,7 @@ def evaluate(findings, coverage, max_errors=0, max_warnings=0, min_coverage=None
         if coverage["status"] != "available":
             return {"status": "incomplete", "errors": errors, "warnings": warnings,
                     "failures": failures + ["Required coverage is unavailable."]}
-        if coverage["line_rate"] * 100 < min_coverage:
+        if coverage["line_rate"] < min_coverage / 100:
             failures.append("Minimum coverage not met.")
     return {"status": "failed" if failures else "passed", "errors": errors,
             "warnings": warnings, "failures": failures}

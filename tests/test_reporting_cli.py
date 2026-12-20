@@ -1,0 +1,78 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from code_sentinel.cli import main
+
+
+class ReportingCliTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
+    def run_scan(self, *args):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            status = main(["scan", str(self.root), *map(str, args)])
+        return status, stdout.getvalue(), stderr.getvalue()
+
+    def test_coverage_threshold_boundary(self):
+        coverage = self.root / "coverage.xml"
+        coverage.write_text('<coverage line-rate="0.29"/>', encoding="utf-8")
+        for threshold, expected_code, expected_status in (
+            ("29", 0, "passed"),
+            ("30", 1, "failed"),
+        ):
+            with self.subTest(threshold=threshold):
+                code, output, errors = self.run_scan(
+                    "--format", "json", "--coverage", coverage, "--min-coverage", threshold
+                )
+                report = json.loads(output)
+                self.assertEqual((code, errors), (expected_code, ""))
+                self.assertEqual(report["gate"]["status"], expected_status)
+                self.assertEqual(report["coverage"], {"status": "available", "line_rate": 0.29})
+
+    def test_missing_required_coverage_is_incomplete(self):
+        code, output, errors = self.run_scan("--format", "json", "--min-coverage", "80")
+        report = json.loads(output)
+        self.assertEqual((code, errors), (2, ""))
+        self.assertEqual(report["coverage"]["status"], "unavailable")
+        self.assertEqual(report["gate"]["status"], "incomplete")
+
+    def test_invalid_coverage_returns_error(self):
+        coverage = self.root / "coverage.xml"
+        for contents in ('<coverage line-rate="nan"/>', "<coverage", "<coverage/>"):
+            with self.subTest(contents=contents):
+                coverage.write_text(contents, encoding="utf-8")
+                code, output, errors = self.run_scan("--coverage", coverage)
+                self.assertEqual((code, output), (2, ""))
+                self.assertIn("Scan incomplete", errors)
+
+    def test_finding_threshold(self):
+        (self.root / "app.py").write_text("import os\n", encoding="utf-8")
+        code, output, _ = self.run_scan("--format", "json", "--max-warnings", "1")
+        report = json.loads(output)
+        self.assertEqual(code, 0)
+        self.assertEqual(report["gate"]["warnings"], 1)
+        self.assertEqual(report["findings"][0]["rule"], "F401")
+
+    def test_html_escapes_report_and_redacts_direct_url(self):
+        (self.root / "pyproject.toml").write_text(
+            '[project.optional-dependencies]\n"<script>" = '
+            '["example @ https://example.com/private-token"]\n',
+            encoding="utf-8",
+        )
+        output_path = self.root / "report.html"
+        self.assertEqual(self.run_scan("--format", "html", "--output", output_path), (0, "", ""))
+        report = output_path.read_text(encoding="utf-8")
+        self.assertIn("&lt;script&gt;", report)
+        self.assertNotIn("<script>", report)
+        self.assertNotIn("private-token", report)
+        code, output, _ = self.run_scan("--format", "html", "--output", output_path)
+        self.assertEqual((code, output), (2, ""))
+        self.assertEqual(output_path.read_text(encoding="utf-8"), report)
