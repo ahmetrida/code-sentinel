@@ -45,3 +45,45 @@ In your file manager, double-click `report.html` to open it in a browser. If the
 Line coverage shows **Unavailable** until a coverage XML file is supplied. To run again, pick a new output name such as `report-2.html`. Code Sentinel protects existing report files from being overwritten.
 
 For more options, see [README Usage](../README.md#quick-start).
+
+## Practice Reading A Finding
+
+1. Open `hello.py` in a text editor. Add `import os` on a line above `print("Hello!")`.
+2. Save the file. Run the scan command again with `--output report-2.html`.
+3. Open `report-2.html`. Find `F401` under **Findings**. It says the file imports `os` and never uses it. The gate fails because the default allows zero warnings.
+4. Remove the unused import and save the file. Run the same command with `--output report-3.html`. The sample should pass.
+
+## Scan Your Own Project
+
+1. In the terminal, go to the folder that contains the Python project. For dependency details, use the folder containing its `pyproject.toml` or `requirements.txt`.
+2. Use the installed Code Sentinel command. If the earlier `.venv` is in a different folder, use the full path to its executable or repeat the install steps in the project folder.
+3. Run the HTML scan and choose a new report name. Open it and start with findings you can verify. Some may need project context or help from a maintainer.
+
+## Try Other Options
+
+Keep the executable and `scan .` from your platform's command. Change the options at the end as follows.
+
+| Goal | Options To Add |
+| --- | --- |
+| See Results In The Terminal | Use just `scan .`, with no report options. |
+| Save Results For Another Tool | `--format json --output report.json` |
+| Allow Up To Two Warnings | `--max-warnings 2` |
+| Import Existing Test Coverage | `--coverage coverage.xml`. Put a compatible report in the current folder or provide its path in quotes. |
+| Require 80% Line Coverage | `--coverage coverage.xml --min-coverage 80`. Use the XML produced by the project's test tools. |
+| Check For Known Dependency Advisories | `--check-advisories`. This sends exact package names and versions to OSV. Use it only when those details may be shared. The project needs exact version pins for the declarations to be checked. |
+
+## If Something Goes Wrong
+
+| What You See | What To Do |
+| --- | --- |
+| Python Command Missing Or Version Too Old | Install Python 3.11 or newer and reopen the terminal. Check the version again. On Windows, if only `python` works, use `python --version` and `python -m venv .venv` instead of the `py -3` commands. |
+| `venv` Fails On Debian Or Ubuntu | Install the `python3-venv` package for your Python version and try again. |
+| Code Sentinel Command Missing | Check that installation finished without an error and that you are in the folder containing `.venv`. Use the exact executable path shown for your platform. |
+| No Findings In A Folder You Expected To Scan | Run `Get-Location` on Windows or `pwd` on macOS/Linux. Check that it is the expected folder and contains real `.py` files. Some folders and symlinks are skipped. |
+| Report File Already Exists | Choose a new output file name. |
+| Coverage Shows As Unavailable | Generate a coverage XML report with the project's test tools, then provide it with `--coverage`. You only need coverage if you want to see or require it. |
+| The Scan Is Incomplete | Read the terminal error or gate details. Check the folder, supplied files, input sizes, and OSV availability if enabled. Fix the reported issue and retry. |
+
+An exit code is a number the command returns to the terminal or CI. `0` means the gate passed, `1` means it failed, and `2` means the scan was incomplete or the command was invalid. A gate can fail and still produce a report.
+
+[Supported Features And Limits](support.md)

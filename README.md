@@ -1,25 +1,16 @@
-<h1 align="center">
-  <img src="docs/assets/code-sentinel-hero.svg" alt="Code Sentinel — Local-first code quality scans for Python" width="900">
-</h1>
+<h1 align="center">Code Sentinel</h1>
+
+<p align="center">Local-first code quality scans for small Python projects.</p>
 
 <p align="center">
-  Find Python bugs, security warnings, and repeated code. Read the results in the terminal, JSON, or a standalone HTML report.
-</p>
-
-<p align="center">
-  <a href="#quick-start"><img src="docs/assets/quick-start.svg" alt="Quick Start" width="142"></a>
-  <a href="docs/beginner-guide.md"><img src="docs/assets/beginner-guide.svg" alt="Beginner Guide" width="184"></a>
-  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest"><img src="docs/assets/latest-release.svg" alt="Latest Release" width="174"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml"><img src="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml/badge.svg?branch=main" alt="Python Scanner Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-MIT-blue" alt="MIT Licence"></a>
+  <a href="docs/beginner-guide.md">Beginner Guide</a> ·
+  <a href="docs/support.md">Supported Features And Limits</a> ·
+  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest">Latest Release</a>
 </p>
 
 ## Quick Start
 
-Install the release with Python 3.11 or later, then run these commands from a project directory.
+Install the release with Python 3.11 or later, then run these commands from a project directory. New to the terminal? Follow the [Beginner Guide](docs/beginner-guide.md).
 
 ```sh
 python -m pip install https://github.com/ahmetrida/code-sentinel/releases/download/v0.1.0/code_sentinel-0.1.0-py3-none-any.whl
@@ -38,7 +29,7 @@ Open `report.html` in a browser. For automation, use `--format json`. Reports go
 | Dependencies | Root manifest inventory and optional OSV checks for exact PyPI pins |
 | Coverage | Aggregate line coverage from an existing XML report |
 
-Default scans run offline and read project files without executing them.
+Code Sentinel works best on small Python projects. Default scans are offline and read source without running it. See [Supported Features And Limits](docs/support.md) for file types, unsupported tools and features, scan limits, and future scope.
 
 ## Quality Gates
 
