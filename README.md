@@ -1,11 +1,31 @@
-<h1 align="center">Code Sentinel</h1>
-
-<p align="center">Local-first code quality scans for small Python projects.</p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp">
+    <img src="docs/assets/hero-light.webp" alt="Code Sentinel — Local-First Code Quality Scans For Python" width="884">
+  </picture>
+</h1>
 
 <p align="center">
-  <a href="docs/beginner-guide.md">Beginner Guide</a> ·
-  <a href="docs/support.md">Supported Features And Limits</a> ·
-  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest">Latest Release</a>
+  <a href="#quick-start"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/quick-start-dark.webp">
+    <img src="docs/assets/quick-start-light.webp" alt="Quick Start" width="146">
+  </picture></a>
+  <a href="docs/beginner-guide.md"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/beginner-guide-dark.webp">
+    <img src="docs/assets/beginner-guide-light.webp" alt="Beginner Guide" width="178">
+  </picture></a>
+  <a href="https://github.com/ahmetrida/code-sentinel/releases/latest"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/latest-release-dark.webp">
+    <img src="docs/assets/latest-release-light.webp" alt="Latest Release" width="169">
+  </picture></a>
+  <a href="https://github.com/ahmetrida/code-sentinel/actions/workflows/python-tests.yml"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ci-checks-dark.webp">
+    <img src="docs/assets/ci-checks-light.webp" alt="CI Checks" width="128">
+  </picture></a>
+  <a href="LICENSE"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mit-licence-dark.webp">
+    <img src="docs/assets/mit-licence-light.webp" alt="MIT Licence" width="140">
+  </picture></a>
 </p>
 
 ## Quick Start
