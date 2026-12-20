@@ -23,7 +23,7 @@ A code review tool that brings common static analysis checks into one readable r
 
 The core analysis will run locally without a server, database or account.
 
-## Planned capabilities
+## Planned Capabilities
 
 | Area | Initial scope |
 | --- | --- |
@@ -39,7 +39,7 @@ The core analysis will run locally without a server, database or account.
 
 Code Sentinel is currently in development. Installation and usage instructions will be published with the first working release.
 
-See the [technical specification](docs/design.md) for the analysis model, supported inputs and release criteria.
+See the [Technical Specification](docs/design.md) for the analysis model, supported inputs and release criteria.
 
 ## Licence
 
