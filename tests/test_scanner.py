@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from code_sentinel.cli import main
-from code_sentinel.scanner import discover, scan
+from codifier.cli import main
+from codifier.scanner import discover, scan
 
 
 class ScannerTests(unittest.TestCase):
@@ -48,13 +48,13 @@ class ScannerTests(unittest.TestCase):
 
     def test_source_size_limit(self):
         (self.root / "app.py").write_bytes(b"print(1)")
-        with patch("code_sentinel.scanner.MAX_BYTES", 7):
+        with patch("codifier.scanner.MAX_BYTES", 7):
             with self.assertRaisesRegex(ValueError, "Source exceeds size limit"):
                 scan(self.root)
 
     def test_source_count_limit(self):
         (self.root / "app.py").write_bytes(b"print(1)")
-        with patch("code_sentinel.scanner.MAX_FILES", 0):
+        with patch("codifier.scanner.MAX_FILES", 0):
             with self.assertRaisesRegex(ValueError, "Source count exceeds scan limit"):
                 scan(self.root)
 

@@ -3,19 +3,19 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "code-sentinel"
-version = "0.1.0"
+name = "codifier"
+version = "0.1.1.dev0"
 description = "Local-first Python code quality analysis"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["packaging>=23", "ruff>=0.11,<1"]
 
 [project.scripts]
-code-sentinel = "code_sentinel.cli:main"
+codifier = "codifier.cli:main"
 
 [project.urls]
-Source = "https://github.com/ahmetrida/code-sentinel"
-Issues = "https://github.com/ahmetrida/code-sentinel/issues"
+Source = "https://github.com/ahmetrida/codifier"
+Issues = "https://github.com/ahmetrida/codifier/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

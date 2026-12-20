@@ -2,15 +2,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from code_sentinel.dependencies import inventory
-from code_sentinel.duplication import detect_duplicates
-from code_sentinel.scanner import scan
+from codifier.dependencies import inventory
+from codifier.duplication import detect_duplicates
+from codifier.scanner import scan
 
 
 class AnalysisTests(unittest.TestCase):
     def test_duplicate_blocks(self):
         data = b"print(1)\n" * 30
-        self.assertTrue(detect_duplicates([("a.py", data), ("b.py", data)]))
+        findings = detect_duplicates([("a.py", data), ("b.py", data)])
+        self.assertTrue(findings)
+        self.assertTrue(all(finding["analyser"] == "codifier" for finding in findings))
         self.assertEqual(detect_duplicates([("a.py", b"print(1)")]), [])
 
     def test_inventory(self):

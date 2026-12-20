@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Rename the project, Python package, and command to Codifier. Install the new package and use `codifier scan` in terminal scripts and CI.
+
 ## v0.1.0
 
 First release for Python 3.11 and later.
