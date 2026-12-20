@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from code_sentinel.cli import main
+from codifier.cli import main
 
 
 class ReportingCliTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class ReportingCliTests(unittest.TestCase):
     def test_oversized_coverage_returns_error(self):
         coverage = self.root / "coverage.xml"
         coverage.write_text('<coverage line-rate="0.29"/>', encoding="utf-8")
-        with patch("code_sentinel.coverage.MAX_BYTES", 16):
+        with patch("codifier.coverage.MAX_BYTES", 16):
             code, output, errors = self.run_scan("--coverage", coverage)
         self.assertEqual((code, output), (2, ""))
         self.assertIn("Coverage report exceeds size limit", errors)
@@ -93,6 +93,7 @@ class ReportingCliTests(unittest.TestCase):
         output_path = self.root / "report.html"
         self.assertEqual(self.run_scan("--format", "html", "--output", output_path), (0, "", ""))
         report = output_path.read_text(encoding="utf-8")
+        self.assertIn("<title>Codifier | Scan Report</title>", report)
         self.assertIn("&lt;script&gt;", report)
         self.assertNotIn("<script>", report)
         self.assertNotIn("private-token", report)

@@ -33,8 +33,8 @@ Each finding includes a rule identifier, category, severity, relative file path,
 The v0.1 CLI exposes the following commands.
 
 ```sh
-code-sentinel scan . --format html --output report.html
-code-sentinel scan . --format json --output report.json
+codifier scan . --format html --output report.html
+codifier scan . --format json --output report.json
 ```
 
 Exit codes: 0 for a completed scan that passes the gate, 1 for a failed gate, 2 for an incomplete scan or invalid invocation.

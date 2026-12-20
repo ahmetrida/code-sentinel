@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from code_sentinel.cli import main
+from codifier.cli import main
 
 
 class AdvisoryTests(unittest.TestCase):
@@ -16,7 +16,7 @@ class AdvisoryTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.requirements = self.root / "requirements.txt"
-        self.lookup = self.enterContext(patch("code_sentinel.advisories.urlopen"))
+        self.lookup = self.enterContext(patch("codifier.advisories.urlopen"))
 
     def run_scan(self, *args):
         stdout = io.StringIO()

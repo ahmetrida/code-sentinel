@@ -89,7 +89,7 @@ def render_html(report):
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Code Sentinel | Scan Report</title>
+<title>Codifier | Scan Report</title>
 <style>
 :root {{color-scheme:light dark; font-family:system-ui,sans-serif}}
 body {{max-width:1200px;margin:auto;padding:2rem;line-height:1.5}}
@@ -101,7 +101,7 @@ table {{border-collapse:collapse;width:100%;font-size:.9rem}}
 th,td {{padding:.65rem;text-align:left;vertical-align:top;border-bottom:1px solid #8885;overflow-wrap:anywhere}}
 th {{background:#8882}} h2 {{margin-top:2rem}}
 </style></head><body>
-<header><h1>Code Sentinel</h1><p>Local Python Analysis Report</p></header>
+<header><h1>Codifier</h1><p>Local Python Analysis Report</p></header>
 <section class="summary" aria-label="Scan summary">
 <div>Quality Gate<strong>{cell(gate['status'].upper())}</strong></div>
 <div>Errors<strong>{gate['errors']}</strong></div>

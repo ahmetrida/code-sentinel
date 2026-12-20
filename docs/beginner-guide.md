@@ -1,8 +1,8 @@
 # Beginner Guide
 
-## What Is Code Sentinel?
+## What Is Codifier?
 
-Code Sentinel reads Python files and points out things worth a closer look. It can flag likely bugs, security concerns, and repeated code. Think of each finding as a review note. It gives a file, a line where available, and a suggested next step.
+Codifier reads Python files and points out things worth a closer look. It can flag likely bugs, security concerns, and repeated code. Think of each finding as a review note. It gives a file, a line where available, and a suggested next step.
 
 You can run a scan on your own computer. The tool reads source files without running or changing them. A report can also help when asking someone to review a project. Share reports only with people who should see the project details.
 
@@ -22,8 +22,8 @@ Replace the example path with the folder you copied. Keep the quotes if the path
 cd "C:\Path\To\Project"
 py -3 --version
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install https://github.com/ahmetrida/code-sentinel/releases/download/v0.1.0/code_sentinel-0.1.0-py3-none-any.whl
-.\.venv\Scripts\code-sentinel.exe scan . --format html --output report.html
+.\.venv\Scripts\python.exe -m pip install https://github.com/ahmetrida/codifier/archive/refs/heads/main.zip
+.\.venv\Scripts\codifier.exe scan . --format html --output report.html
 ```
 
 ### macOS And Linux
@@ -32,17 +32,17 @@ py -3 -m venv .venv
 cd "/path/to/project"
 python3 --version
 python3 -m venv .venv
-./.venv/bin/python -m pip install https://github.com/ahmetrida/code-sentinel/releases/download/v0.1.0/code_sentinel-0.1.0-py3-none-any.whl
-./.venv/bin/code-sentinel scan . --format html --output report.html
+./.venv/bin/python -m pip install https://github.com/ahmetrida/codifier/archive/refs/heads/main.zip
+./.venv/bin/codifier scan . --format html --output report.html
 ```
 
-The version command should show Python 3.11 or newer. The install downloads Code Sentinel and its Python packages. The scan itself runs offline by default. The dot after `scan` means “scan the folder I am in.”
+The version command should show Python 3.11 or newer. The install downloads Codifier and its Python packages. The scan itself runs offline by default. The dot after `scan` means “scan the folder I am in.”
 
 ## Read The Report
 
 In your file manager, double-click `report.html` to open it in a browser. If the scan flags an issue, look under **Findings** for the file, line, explanation, and suggested action. A failed quality gate means the report crossed a limit. The default limit is zero errors or warnings. Review the findings before making changes.
 
-Line coverage shows **Unavailable** until a coverage XML file is supplied. To run again, pick a new output name such as `report-2.html`. Code Sentinel protects existing report files from being overwritten.
+Line coverage shows **Unavailable** until a coverage XML file is supplied. To run again, pick a new output name such as `report-2.html`. Codifier protects existing report files from being overwritten.
 
 For more options, see [README Usage](../README.md#quick-start).
 
@@ -56,7 +56,7 @@ For more options, see [README Usage](../README.md#quick-start).
 ## Scan Your Own Project
 
 1. In the terminal, go to the folder that contains the Python project. For dependency details, use the folder containing its `pyproject.toml` or `requirements.txt`.
-2. Use the installed Code Sentinel command. If the earlier `.venv` is in a different folder, use the full path to its executable or repeat the install steps in the project folder.
+2. Use the installed Codifier command. If the earlier `.venv` is in a different folder, use the full path to its executable or repeat the install steps in the project folder.
 3. Run the HTML scan and choose a new report name. Open it and start with findings you can verify. Some may need project context or help from a maintainer.
 
 ## Try Other Options
@@ -78,7 +78,7 @@ Keep the executable and `scan .` from your platform's command. Change the option
 | --- | --- |
 | Python Command Missing Or Version Too Old | Install Python 3.11 or newer and reopen the terminal. Check the version again. On Windows, if only `python` works, use `python --version` and `python -m venv .venv` instead of the `py -3` commands. |
 | `venv` Fails On Debian Or Ubuntu | Install the `python3-venv` package for your Python version and try again. |
-| Code Sentinel Command Missing | Check that installation finished without an error and that you are in the folder containing `.venv`. Use the exact executable path shown for your platform. |
+| Codifier Command Missing | Check that installation finished without an error and that you are in the folder containing `.venv`. Use the exact executable path shown for your platform. |
 | No Findings In A Folder You Expected To Scan | Run `Get-Location` on Windows or `pwd` on macOS/Linux. Check that it is the expected folder and contains real `.py` files. Some folders and symlinks are skipped. |
 | Report File Already Exists | Choose a new output file name. |
 | Coverage Shows As Unavailable | Generate a coverage XML report with the project's test tools, then provide it with `--coverage`. You only need coverage if you want to see or require it. |
