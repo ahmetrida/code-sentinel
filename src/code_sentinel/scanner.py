@@ -37,7 +37,7 @@ def scan(root: Path):
             raise ValueError(f"Source exceeds size limit: {relative}")
         result = subprocess.run(
             [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
-             "--no-fix", "--select", "E9,F", "--output-format", "json", "--stdin-filename", "source.py", "-"],
+             "--no-fix", "--select", "E9,F,C90,S", "--output-format", "json", "--stdin-filename", "source.py", "-"],
             input=data, capture_output=True, timeout=30, cwd=Path(__file__).resolve().parent,
         )
         if result.returncode not in (0, 1):
@@ -45,8 +45,10 @@ def scan(root: Path):
         for item in json.loads(result.stdout):
             rule = item.get("code") or "invalid-syntax"
             findings.append({
-                "rule": rule, "category": "maintainability" if rule == "F401" else "reliability",
-                "severity": "warning" if rule == "F401" else "error",
+                "rule": rule, "category": ("security" if rule.startswith("S") else
+                             "maintainability" if rule.startswith("C90") or rule == "F401"
+                             else "reliability"),
+                "severity": "warning" if rule == "F401" or rule.startswith(("C90", "S")) else "error",
                 "path": relative, "line": item["location"]["row"],
                 "column": item["location"]["column"],
                 "message": item["message"], "suggested_action": "Review the Ruff rule and correct the source.",
