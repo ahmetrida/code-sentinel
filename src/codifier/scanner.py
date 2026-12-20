@@ -10,6 +10,25 @@ from .duplication import detect_duplicates
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
 MAX_BYTES = 2_000_000
 MAX_FILES = 1000
+RUFF_CWD = Path(__file__).resolve().parent
+RUFF_MODULE = (sys.executable, "-m", "ruff")
+
+
+def _ruff_command():
+    # Resolve Ruff from the same directory as the module launcher. Importing
+    # Ruff here could load a same-named module from the project being scanned.
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c",
+             "import json; from ruff import find_ruff_bin; print(json.dumps(find_ruff_bin()))"],
+            cwd=RUFF_CWD, capture_output=True, timeout=5, check=True,
+        )
+        binary = Path(json.loads(result.stdout))
+        if binary.is_absolute() and binary.is_file():
+            return (str(binary),)
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        pass
+    return RUFF_MODULE
 
 def discover(root: Path):
     def on_error(error):
@@ -31,6 +50,7 @@ def scan(root: Path):
     findings = []
     sources = []
     total_bytes = 0
+    ruff = None
     for index, path in enumerate(discover(root)):
         if index >= MAX_FILES:
             raise ValueError("Source count exceeds scan limit.")
@@ -43,10 +63,12 @@ def scan(root: Path):
         if total_bytes > 20_000_000:
             raise ValueError('Total source size exceeds scan limit.')
         sources.append((relative, data))
+        if ruff is None:
+            ruff = _ruff_command()
         result = subprocess.run(
-            [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
+            [*ruff, "check", "--isolated", "--no-cache",
              "--no-fix", "--select", "E9,F,C90,S", "--output-format", "json", "--stdin-filename", "source.py", "-"],
-            input=data, capture_output=True, timeout=30, cwd=Path(__file__).resolve().parent,
+            input=data, capture_output=True, timeout=30, cwd=RUFF_CWD,
         )
         if result.returncode not in (0, 1):
             raise RuntimeError(f"Ruff failed for {relative}")

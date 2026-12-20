@@ -1,12 +1,13 @@
 import contextlib
 import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from codifier.cli import main
-from codifier.scanner import discover, scan
+from codifier.scanner import RUFF_MODULE, _ruff_command, discover, scan
 
 
 class ScannerTests(unittest.TestCase):
@@ -63,6 +64,21 @@ class ScannerTests(unittest.TestCase):
         findings = scan(self.root)
         self.assertTrue(any(f["rule"] == "F401" and f["path"] == "app.py"
                             for f in findings))
+
+    def test_direct_ruff_matches_module_launcher(self):
+        (self.root / "app.py").write_text("import os\n", encoding="utf-8")
+        (self.root / "broken.py").write_text("def broken(:\n", encoding="utf-8")
+        command = _ruff_command()
+        if command == RUFF_MODULE:
+            self.skipTest("Installed Ruff does not expose a native launcher")
+        actual = scan(self.root)
+        with patch("codifier.scanner._ruff_command", return_value=RUFF_MODULE):
+            self.assertEqual(actual, scan(self.root))
+
+    def test_ruff_discovery_failure_uses_module_launcher(self):
+        with patch("codifier.scanner.subprocess.run",
+                   side_effect=subprocess.CalledProcessError(1, "ruff discovery")):
+            self.assertEqual(_ruff_command(), RUFF_MODULE)
 
     def test_invalid_root(self):
         with contextlib.redirect_stderr(io.StringIO()):
