@@ -15,6 +15,7 @@ class AdvisoryTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        (self.root / "app.py").write_text("print(1)\n", encoding="utf-8")
         self.requirements = self.root / "requirements.txt"
         self.lookup = self.enterContext(patch("codifier.advisories.urlopen"))
 

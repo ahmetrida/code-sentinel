@@ -13,9 +13,10 @@ def safe_requirement(requirement):
     return "[non-standard declaration omitted]"
 
 
-def make_report(findings, dependencies, coverage, gate, thresholds, advisory_check=None):
+def make_report(findings, dependencies, coverage, gate, thresholds, scan_summary, advisory_check=None):
     return {
         "schema_version": 1,
+        "scan": scan_summary,
         "gate": gate,
         "thresholds": thresholds,
         "coverage": coverage,
@@ -46,12 +47,25 @@ def _coverage_label(coverage):
 
 
 def _advisory_label(check):
-    return (f"{check['status'].capitalize()} · {check['checked']} unique pin(s) checked, "
+    status = check["status"].replace("_", " ").capitalize()
+    return (f"{status} · {check['checked']} unique pin(s) checked, "
             f"{check['skipped']} declaration(s) skipped")
 
 
+def _threshold_label(thresholds):
+    minimum = thresholds["min_coverage"]
+    coverage = "not required" if minimum is None else f"{minimum:g}%"
+    return (f"Maximum errors: {thresholds['max_errors']} · "
+            f"Maximum warnings: {thresholds['max_warnings']} · "
+            f"Minimum coverage: {coverage}")
+
+
 def render_terminal(report):
-    lines = [f"Quality gate: {report['gate']['status'].upper()}",
+    scan = report["scan"]
+    lines = [f"Scan: {scan['status'].upper()}",
+             f"Python files analysed: {scan['python_files']}",
+             f"Quality gate: {report['gate']['status'].upper()}",
+             _threshold_label(report["thresholds"]),
              f"Line coverage: {_coverage_label(report['coverage'])}",
              f"Dependency advisories: {_advisory_label(report['advisory_check'])}"]
     for finding in report["findings"]:
@@ -81,8 +95,10 @@ def render_html(report):
     gate = report["gate"]
     failures = "".join(f"<li>{cell(reason)}</li>" for reason in gate["failures"])
     limitations = "".join(f"<li>{cell(note)}</li>" for note in report["limitations"])
+    scan = report["scan"]
+    empty_findings = "No Python files were analysed." if scan["status"] == "unsupported" else "No findings."
     findings = rows(report["findings"], ("path", "line", "column", "rule", "category",
-                    "severity", "message", "suggested_action", "analyser"), "No findings.")
+                    "severity", "message", "suggested_action", "analyser"), empty_findings)
     dependencies = rows(report["dependencies"], ("manifest", "group", "requirement"),
                         "No supported declarations found.")
     return f"""<!doctype html>
@@ -103,12 +119,13 @@ th {{background:#8882}} h2 {{margin-top:2rem}}
 </style></head><body>
 <header><h1>Codifier</h1><p>Local Python Analysis Report</p></header>
 <section class="summary" aria-label="Scan summary">
+<div>Scan<strong>{cell(scan['status'].upper())}</strong>{scan['python_files']} Python file(s) analysed</div>
 <div>Quality Gate<strong>{cell(gate['status'].upper())}</strong></div>
 <div>Errors<strong>{gate['errors']}</strong></div>
 <div>Warnings<strong>{gate['warnings']}</strong></div>
 <div>Line Coverage<strong>{cell(_coverage_label(report['coverage']))}</strong></div>
 </section>
-<h2>Gate Details</h2><p>Maximum errors: {report['thresholds']['max_errors']} · Maximum warnings: {report['thresholds']['max_warnings']} · Minimum coverage (%): {cell(report['thresholds']['min_coverage'] if report['thresholds']['min_coverage'] is not None else 'Not required')}</p>
+<h2>Gate Details</h2><p>{cell(_threshold_label(report['thresholds']))}</p>
 <ul>{failures or '<li>No threshold failures.</li>'}</ul>
 <h2>Findings</h2><div class="scroll"><table><thead><tr>
 <th>File</th><th>Line</th><th>Column</th><th>Rule</th><th>Category</th><th>Severity</th><th>Finding</th><th>Suggested Action</th><th>Analyser</th>

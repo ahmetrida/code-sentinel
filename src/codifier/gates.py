@@ -11,14 +11,15 @@ def evaluate(findings, coverage, max_errors=0, max_warnings=0, min_coverage=None
     warnings = sum(item["severity"] == "warning" for item in findings)
     failures = []
     if errors > max_errors:
-        failures.append("Error threshold exceeded.")
+        failures.append(f"Error threshold exceeded: found {errors}, allowed {max_errors}.")
     if warnings > max_warnings:
-        failures.append("Warning threshold exceeded.")
+        failures.append(f"Warning threshold exceeded: found {warnings}, allowed {max_warnings}.")
     if min_coverage is not None:
         if coverage["status"] != "available":
             return {"status": "incomplete", "errors": errors, "warnings": warnings,
-                    "failures": failures + ["Required coverage is unavailable."]}
+                    "failures": failures + [f"Required coverage is unavailable. Minimum: {min_coverage:g}%."]}
         if coverage["line_rate"] < min_coverage / 100:
-            failures.append("Minimum coverage not met.")
+            failures.append(f"Minimum coverage not met: found {coverage['line_rate']:.4%}, "
+                            f"required {min_coverage:g}%.")
     return {"status": "failed" if failures else "passed", "errors": errors,
             "warnings": warnings, "failures": failures}

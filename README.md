@@ -61,6 +61,8 @@ Scans allow zero errors and warnings by default. Set `--max-errors` or `--max-wa
 | `1` | Gate failed |
 | `2` | Scan incomplete or invocation invalid |
 
+Scan status and quality gate status are shown separately. A completed scan can fail the gate. If there are no supported Python files, the scan reports `unsupported` and exits with code 2.
+
 ## Dependency Advisories
 
 ```sh
