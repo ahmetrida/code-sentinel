@@ -1,0 +1,109 @@
+"""Render local reports without loading remote resources."""
+from html import escape
+import json
+import re
+
+
+def safe_requirement(requirement):
+    """Keep ordinary package constraints, omit URLs and other free-form input."""
+    pattern = r"\s*([A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._, -]+\])?)(\s*(?:(?:===|==|!=|~=|>=|<=|>|<)\s*[A-Za-z0-9.*+!_-]+\s*(?:,\s*(?:===|==|!=|~=|>=|<=|>|<)\s*[A-Za-z0-9.*+!_-]+\s*)*)?)"
+    match = re.fullmatch(pattern, requirement.split(";", 1)[0].split(" #", 1)[0])
+    if match:
+        return match.group(0).strip()
+    return "[non-standard declaration omitted]"
+
+
+def make_report(findings, dependencies, coverage, gate, thresholds):
+    return {
+        "schema_version": 1,
+        "gate": gate,
+        "thresholds": thresholds,
+        "coverage": coverage,
+        "findings": findings,
+        "dependencies": [
+            {**entry, "requirement": safe_requirement(entry["requirement"])}
+            for entry in dependencies
+        ],
+        "limitations": [
+            "Static findings require review.",
+            "Duplication compares aligned 50-token blocks.",
+            "Dependency inventory does not check vulnerabilities.",
+            "Imported coverage is supplied by the caller and is not independently verified.",
+        ],
+    }
+
+
+def _text(value):
+    return "".join(char if char.isprintable() else repr(char)[1:-1] for char in str(value))
+
+
+def _coverage_label(coverage):
+    rate = coverage["line_rate"]
+    return "Unavailable" if rate is None else f"{rate:.2%}"
+
+
+def render_terminal(report):
+    lines = [f"Quality gate: {report['gate']['status'].upper()}",
+             f"Line coverage: {_coverage_label(report['coverage'])}"]
+    for finding in report["findings"]:
+        lines.append(f"{finding['path']}:{finding['line']}:{finding['column']} "
+                     f"{finding['rule']} {finding['message']}")
+    lines.append(f"{len(report['findings'])} finding(s)")
+    lines.extend(report["gate"]["failures"])
+    lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
+    for entry in report["dependencies"]:
+        lines.append(f"{entry['manifest']} [{entry['group']}]: {entry['requirement']}")
+    return "\n".join(_text(line) for line in lines) + "\n"
+
+
+def render_json(report):
+    return json.dumps(report, indent=2, ensure_ascii=True, allow_nan=False) + "\n"
+
+
+def render_html(report):
+    def cell(value):
+        return escape(str(value), quote=True)
+
+    def rows(items, keys, empty):
+        return "".join("<tr>" + "".join(f"<td>{cell(item[key])}</td>" for key in keys)
+                       + "</tr>" for item in items) or (
+                           f'<tr><td colspan="{len(keys)}">{cell(empty)}</td></tr>')
+
+    gate = report["gate"]
+    failures = "".join(f"<li>{cell(reason)}</li>" for reason in gate["failures"])
+    limitations = "".join(f"<li>{cell(note)}</li>" for note in report["limitations"])
+    findings = rows(report["findings"], ("path", "line", "column", "rule", "category",
+                    "severity", "message", "suggested_action", "analyser"), "No findings.")
+    dependencies = rows(report["dependencies"], ("manifest", "group", "requirement"),
+                        "No supported declarations found.")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Code Sentinel | Scan Report</title>
+<style>
+:root {{color-scheme:light dark; font-family:system-ui,sans-serif}}
+body {{max-width:1200px;margin:auto;padding:2rem;line-height:1.5}}
+.summary {{display:flex;gap:1rem;flex-wrap:wrap}}
+.summary div {{border:1px solid #8888;border-radius:12px;padding:1rem;flex:1;min-width:130px}}
+.summary strong {{display:block;font-size:1.5rem}}
+.scroll {{overflow:auto;border:1px solid #8888;border-radius:10px}}
+table {{border-collapse:collapse;width:100%;font-size:.9rem}}
+th,td {{padding:.65rem;text-align:left;vertical-align:top;border-bottom:1px solid #8885;overflow-wrap:anywhere}}
+th {{background:#8882}} h2 {{margin-top:2rem}}
+</style></head><body>
+<header><h1>Code Sentinel</h1><p>Local Python Analysis Report</p></header>
+<section class="summary" aria-label="Scan summary">
+<div>Quality Gate<strong>{cell(gate['status'].upper())}</strong></div>
+<div>Errors<strong>{gate['errors']}</strong></div>
+<div>Warnings<strong>{gate['warnings']}</strong></div>
+<div>Line Coverage<strong>{cell(_coverage_label(report['coverage']))}</strong></div>
+</section>
+<h2>Gate Details</h2><p>Maximum errors: {report['thresholds']['max_errors']} · Maximum warnings: {report['thresholds']['max_warnings']} · Minimum coverage (%): {cell(report['thresholds']['min_coverage'] if report['thresholds']['min_coverage'] is not None else 'Not required')}</p>
+<ul>{failures or '<li>No threshold failures.</li>'}</ul>
+<h2>Findings</h2><div class="scroll"><table><thead><tr>
+<th>File</th><th>Line</th><th>Column</th><th>Rule</th><th>Category</th><th>Severity</th><th>Finding</th><th>Suggested Action</th><th>Analyser</th>
+</tr></thead><tbody>{findings}</tbody></table></div>
+<h2>Dependency Inventory</h2><div class="scroll"><table><thead><tr><th>Manifest</th><th>Group</th><th>Requirement</th></tr></thead><tbody>{dependencies}</tbody></table></div>
+<h2>Limitations</h2><ul>{limitations}</ul>
+</body></html>"""
