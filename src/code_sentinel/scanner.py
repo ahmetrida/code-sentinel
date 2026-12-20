@@ -1,0 +1,52 @@
+"""Read-only Python scanning."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
+MAX_BYTES = 2_000_000
+
+def discover(root: Path):
+    def on_error(error):
+        raise error
+    for directory, dirs, files in os.walk(root, followlinks=False, onerror=on_error):
+        base = Path(directory)
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED
+                         and not (base / d).is_symlink()
+                         and (base / d).resolve().is_relative_to(root))
+        for name in sorted(files):
+            path = base / name
+            if path.suffix == ".py" and not path.is_symlink() and path.is_file() and path.resolve().is_relative_to(root):
+                yield path
+
+def scan(root: Path):
+    root = root.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Scan root must be a directory.")
+    findings = []
+    for path in discover(root):
+        relative = path.relative_to(root).as_posix()
+        with path.open("rb") as source:
+            data = source.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError(f"Source exceeds size limit: {relative}")
+        result = subprocess.run(
+            [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache",
+             "--select", "E9,F", "--output-format", "json", "--stdin-filename", "source.py", "-"],
+            input=data, capture_output=True, timeout=30, cwd=root,
+        )
+        if result.returncode not in (0, 1):
+            raise RuntimeError(f"Ruff failed for {relative}")
+        for item in json.loads(result.stdout):
+            rule = item.get("code") or "invalid-syntax"
+            findings.append({
+                "rule": rule, "category": "maintainability" if rule == "F401" else "reliability",
+                "severity": "warning" if rule == "F401" else "error",
+                "path": relative, "line": item["location"]["row"],
+                "column": item["location"]["column"],
+                "message": item["message"], "suggested_action": "Review the Ruff rule and correct the source.",
+                "analyser": "ruff",
+            })
+    return findings
