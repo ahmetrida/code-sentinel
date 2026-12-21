@@ -15,6 +15,7 @@ from .provenance import scan_provenance
 from .reporting import make_report, render_html, render_json, render_terminal
 from .scanner import scan_project
 from .settings import project_settings
+from .viewer import view_report
 
 RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_html}
 EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
@@ -35,7 +36,20 @@ def main(argv=None):
     command.add_argument("--baseline", type=Path, help="Compare findings with a saved JSON report")
     command.add_argument("--gate-new-findings", action="store_true",
                          help="Apply finding limits only to new findings in a baseline comparison")
+    verbosity = command.add_mutually_exclusive_group()
+    verbosity.add_argument("--verbose", action="store_true", help="Show scan progress on stderr")
+    verbosity.add_argument("--quiet", action="store_true", help="Suppress the default terminal report")
+    viewer = commands.add_parser("view", help="Serve one saved HTML report on loopback")
+    viewer.add_argument("report", type=Path)
+    viewer.add_argument("--port", type=int, default=0, help="Local port (default: choose an available port)")
     args = parser.parse_args(argv)
+    if args.command == "view":
+        try:
+            view_report(args.report, args.port)
+        except (OSError, ValueError) as error:
+            print(f"Report viewer: {error}", file=sys.stderr)
+            return 2
+        return 0
     if args.gate_new_findings and args.baseline is None:
         command.error("--gate-new-findings requires --baseline")
     try:
@@ -50,7 +64,11 @@ def main(argv=None):
             if override is not None:
                 thresholds[key] = override
         coverage = read_coverage(args.coverage)
+        if args.verbose:
+            print("Analysing Python files with Ruff and duplicate detection.", file=sys.stderr)
         findings, python_files = scan_project(root, excluded_paths=scope["exclude"], select=scope["select"])
+        if args.verbose:
+            print(f"Analysed {python_files} Python file(s). Checking report inputs.", file=sys.stderr)
         dependencies = inventory(root, project_manifest=manifest)
         advisory_check = None
         if args.check_advisories and python_files:
@@ -78,6 +96,8 @@ def main(argv=None):
         report["metadata"]["started_at"] = started.isoformat(timespec="seconds")
         report["metadata"]["duration_seconds"] = round(perf_counter() - clock, 3)
         if baseline is not None:
+            if args.verbose:
+                print("Comparing findings with the saved baseline.", file=sys.stderr)
             report["baseline"] = compare_findings(report, baseline)
         if args.gate_new_findings:
             new_findings = [
@@ -86,12 +106,15 @@ def main(argv=None):
             gate = evaluate(new_findings, coverage, **thresholds)
             gate["scope"] = "new_findings"
             report["gate"] = gate
-        rendered = RENDERERS[args.format](report)
-        if args.output is None:
-            sys.stdout.write(rendered)
-        else:
-            with args.output.open("x", encoding="utf-8", newline="\n") as stream:
-                stream.write(rendered)
+        if args.verbose:
+            print(f"Scan {scan_status}. Quality gate {gate['status']}.", file=sys.stderr)
+        if not (args.quiet and args.format == "terminal" and args.output is None):
+            rendered = RENDERERS[args.format](report)
+            if args.output is None:
+                sys.stdout.write(rendered)
+            else:
+                with args.output.open("x", encoding="utf-8", newline="\n") as stream:
+                    stream.write(rendered)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Scan incomplete: {error}", file=sys.stderr)
         return 2

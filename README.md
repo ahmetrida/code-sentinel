@@ -44,6 +44,14 @@ The standalone HTML dashboard opens offline. Check the gate and coverage first, 
 
 HTML and JSON include the project folder name, scan timing, tool versions, and Git branch and commit when available. Review those details before sharing a report. Documentation links open only when selected.
 
+## Preview A Report
+
+After creating an HTML report, run `codifier view report.html`. Open the printed local URL in a browser. Press Ctrl+C to stop the viewer. Use `--port 8000` to choose a fixed port.
+
+In VS Code or GitHub Codespaces, forward the port from the **Ports** tab and open the forwarded link in a browser. Keep the port private. The viewer serves only the selected report.
+
+Use `--verbose` on a scan for progress on stderr. Use `--quiet` to hide the default terminal report. JSON, HTML, and explicit output files still work with either flag.
+
 ## What It Checks
 
 | Area | Checks |
