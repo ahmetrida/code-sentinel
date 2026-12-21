@@ -25,6 +25,10 @@ Run the CLI with Python 3.11 or newer. Project CI runs on Linux, macOS, and Wind
 | Reports | Terminal output, JSON for scripts and CI, an offline HTML dashboard, and SARIF for GitHub Code Scanning | No hosted dashboard, accounts, database, IDE extension, or report history. Existing report files are protected from overwrites. |
 | Automation | CLI exit codes work in CI. This repository tests the tool with GitHub Actions. | There is no dedicated GitHub Action or automatic PR annotation. |
 
+Codifier uses conventional test paths to label findings. These include files under `test/` or `tests/` and files named `test_*.py` or `*_test.py`. Other source files are labelled production. Direct assertions inside `test_*` functions in test files are treated as test checks. Assertions in helpers and other security findings remain visible. Gate limits still count findings from both scopes.
+
+HTML reports show evidence separately from gate levels. A syntax error is directly detected. An advisory match identifies a declared version in an OSV advisory. Other static findings need review in project context.
+
 The scan reads files without importing or running project code. It does not install project dependencies or change source files. Install Codifier separately. Network access is used by the installer and by optional OSV checks.
 
 ## Scan Limits

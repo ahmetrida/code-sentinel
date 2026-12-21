@@ -42,6 +42,8 @@ The version command should show Python 3.11 or newer. The install downloads Codi
 
 In your file manager, double-click `report.html` to open it in a browser. If the scan flags an issue, look under **Findings** for the file, line, explanation, and suggested action. A failed quality gate means the report crossed a limit. The default limit is zero errors or warnings. Review the findings before making changes.
 
+Use **Scope** to review production and test findings separately. Use **Group By Rule** to review repeated findings together. Codifier prints counts by default. Add `--verbose` to print each finding in the terminal.
+
 Line coverage shows **Unavailable** until a coverage XML file is supplied. To run again, pick a new output name such as `report-2.html`. Codifier protects existing report files from being overwritten.
 
 For more options, see [README Usage](../README.md#quick-start).

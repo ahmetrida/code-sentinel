@@ -65,6 +65,24 @@ class ReportingCliTests(unittest.TestCase):
         for text in ('class="badge completed">Completed', 'class="badge failed">Failed', reason):
             self.assertIn(text, html)
 
+    def test_test_assertion_context_does_not_hide_other_findings(self):
+        tests = self.root / "tests"
+        tests.mkdir()
+        (tests / "test_app.py").write_text(
+            "import os\n\ndef test_example():\n    assert True\n\n"
+            "def helper():\n    assert True\n", encoding="utf-8"
+        )
+        self.source.write_text("assert True\n", encoding="utf-8")
+        code, output, errors = self.run_scan("--format", "json")
+        self.assertEqual((code, errors), (1, ""))
+        report = json.loads(output)
+        self.assertEqual(report["finding_counts"]["by_scope"], {"production": 1, "test": 2})
+        self.assertEqual(
+            {(row["scope"], row["rule"], row["line"], row["evidence"]) for row in report["findings"]},
+            {("production", "S101", 1, "review_needed"), ("test", "F401", 1, "review_needed"),
+             ("test", "S101", 7, "review_needed")},
+        )
+
     def test_sarif_uses_relative_encoded_locations_and_preserves_exit_codes(self):
         self.source.rename(self.root / "café example.py")
         (self.root / "café example.py").write_text("import os\n", encoding="utf-8")
@@ -140,6 +158,7 @@ class ReportingCliTests(unittest.TestCase):
         report = json.loads(output)
         self.assertEqual(report["finding_counts"], {
             "total": 2, "by_category": {"maintainability": 1, "security": 1},
+            "by_scope": {"production": 2},
             "by_severity": {"warning": 2},
         })
         metadata = report["metadata"]
@@ -171,7 +190,9 @@ class ReportingCliTests(unittest.TestCase):
         self.assertIn("validate inputs", findings["S603"]["suggested_action"])
         self.assertIn("trusted absolute path", findings["S607"]["suggested_action"])
         self.assertNotEqual(findings["S603"]["documentation_url"], findings["S607"]["documentation_url"])
-        _, terminal, _ = self.run_scan()
+        _, summary, _ = self.run_scan()
+        self.assertNotIn("S603", summary)
+        _, terminal, _ = self.run_scan("--verbose")
         self.assertIn(findings["S603"]["suggested_action"], terminal)
         _, html, _ = self.run_scan("--format", "html")
         self.assertIn(f'href="{findings["S607"]["documentation_url"]}"', html)

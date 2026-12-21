@@ -1,4 +1,5 @@
 """Read-only Python scanning."""
+import ast
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import sys
 
 from .baseline import finding_fingerprint
 from .duplication import detect_duplicates
+from .finding_context import source_scope
 from .settings import DEFAULT_RULES
 
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
@@ -37,6 +39,16 @@ RUFF_GUIDANCE = {
         "start-process-with-partial-path",
         "Check which executable the program will find on PATH. Use a trusted absolute "
         "path or resolve the executable from an approved installation directory.",
+    ),
+    "F821": (
+        "undefined-name",
+        "Check the spelling and ensure the name is assigned or imported on every path "
+        "that reaches this line. Run the tests for the affected code.",
+    ),
+    "F841": (
+        "unused-variable",
+        "Remove the unused assignment if its value is unnecessary. Preserve the call "
+        "if it has side effects. Prefix an intentionally unused local name with an underscore.",
     ),
     "F401": (
         "unused-import",
@@ -89,6 +101,22 @@ def scan(root: Path):
     return findings
 
 
+def _test_assertions(path, data, diagnostics):
+    if source_scope(path) != "test" or not any(item.get("code") == "S101" for item in diagnostics):
+        return set()
+    try:
+        tree = ast.parse(data)
+    except (SyntaxError, ValueError, RecursionError):
+        return set()
+    return {
+        statement.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+        for statement in node.body
+        if isinstance(statement, ast.Assert)
+    }
+
+
 def scan_project(root: Path, *, excluded_paths=(), select=DEFAULT_RULES):
     """Return findings and the number of Python files analysed."""
     root = root.resolve(strict=True)
@@ -122,8 +150,11 @@ def scan_project(root: Path, *, excluded_paths=(), select=DEFAULT_RULES):
             raise RuntimeError(f"Ruff failed for {relative}")
         diagnostics = json.loads(result.stdout)
         source_lines = data.splitlines() if diagnostics else []
+        test_assertions = _test_assertions(relative, data, diagnostics)
         for item in diagnostics:
             rule = item.get("code") or "invalid-syntax"
+            if rule == "S101" and item["location"]["row"] in test_assertions:
+                continue
             finding = {
                 "rule": rule, "category": ("security" if rule.startswith("S") else
                              "maintainability" if rule.startswith("C90") or rule == "F401"

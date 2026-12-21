@@ -40,7 +40,7 @@ def main(argv=None):
     command.add_argument("--gate-new-findings", action="store_true",
                          help="Apply finding limits only to new findings in a baseline comparison")
     verbosity = command.add_mutually_exclusive_group()
-    verbosity.add_argument("--verbose", action="store_true", help="Show scan progress on stderr")
+    verbosity.add_argument("--verbose", action="store_true", help="Show scan progress on stderr and expand terminal details")
     verbosity.add_argument("--quiet", action="store_true", help="Suppress the default terminal report")
     viewer = commands.add_parser("view", help="Serve one saved HTML report on loopback")
     viewer.add_argument("report", type=Path)
@@ -112,7 +112,8 @@ def main(argv=None):
         if args.verbose:
             print(f"Scan {scan_status}. Quality gate {gate['status']}.", file=sys.stderr)
         if not (args.quiet and args.format == "terminal" and args.output is None):
-            rendered = RENDERERS[args.format](report)
+            renderer = RENDERERS[args.format]
+            rendered = renderer(report, details=args.verbose) if args.format == "terminal" else renderer(report)
             if args.output is None:
                 sys.stdout.write(rendered)
             else:

@@ -11,61 +11,76 @@
   const list = document.querySelector("#finding-list");
   const count = document.querySelector("#result-count");
   const empty = document.querySelector("#no-matches");
+  const pages = document.querySelector("#finding-pages");
+  const previous = document.querySelector("#previous-page");
+  const next = document.querySelector("#next-page");
+  const pageNumber = document.querySelector("#page-number");
+  const pageSize = 50;
+  let page = 0;
   const entries = Array.from(list.children, (element, index) => ({
     element,
     index,
     text: element.textContent.toLowerCase(),
     ...element.dataset,
   }));
-  const search = controls.elements.search;
-  const category = controls.elements.category;
-  const severity = controls.elements.severity;
-  const baseline = controls.elements.baseline;
-  const sort = controls.elements.sort;
+  const {search, sort} = controls.elements;
+  const filters = ["category", "severity", "baseline", "scope"].filter(name => controls.elements[name]);
   const order = {error: 0, warning: 1};
+  const comparisons = {
+    severity: (a, b) => order[a.severity] - order[b.severity],
+    file: (a, b) => a.path.localeCompare(b.path) || Number(a.line) - Number(b.line),
+    rule: (a, b) => a.rule.localeCompare(b.rule),
+  };
 
-  function updateFilters() {
+  function update() {
     const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    for (const entry of entries) {
-      const match = (!query || entry.text.includes(query))
-        && (!category.value || entry.category === category.value)
-        && (!severity.value || entry.severity === severity.value)
-        && (!baseline || !baseline.value || entry.baseline === baseline.value);
-      entry.element.hidden = !match;
-      visible += Number(match);
-    }
-    count.textContent = `${visible} of ${entries.length} findings shown`;
-    empty.hidden = visible !== 0;
-  }
-
-  function updateSort() {
-    const sorted = entries.slice();
-    if (sort.value === "severity") {
-      sorted.sort((a, b) => order[a.severity] - order[b.severity] || a.index - b.index);
-    } else if (sort.value === "file") {
-      sorted.sort((a, b) => a.path.localeCompare(b.path) || Number(a.line) - Number(b.line)
-        || a.index - b.index);
-    }
+    const matches = entries.filter(entry => entry.text.includes(query)
+      && filters.every(name => !controls.elements[name].value || entry[name] === controls.elements[name].value));
+    const compare = comparisons[sort.value];
+    if (compare) matches.sort((a, b) => compare(a, b) || a.index - b.index);
+    const start = page * pageSize;
+    const visible = matches.slice(start, start + pageSize);
     const fragment = document.createDocumentFragment();
-    for (const {element} of sorted) {
+    let lastRule;
+    for (const {element, rule} of visible) {
+      if (sort.value === "rule" && rule !== lastRule) {
+        const heading = document.createElement("h3");
+        heading.textContent = rule;
+        fragment.append(heading);
+        lastRule = rule;
+      }
       fragment.append(element);
     }
-    list.append(fragment);
+    list.replaceChildren(fragment);
+    count.textContent = matches.length > pageSize
+      ? `Showing ${start + 1}–${start + visible.length} of ${matches.length} matching findings (${entries.length} total)`
+      : `${matches.length} of ${entries.length} findings shown`;
+    empty.hidden = matches.length !== 0;
+    pages.hidden = matches.length <= pageSize;
+    previous.disabled = page === 0;
+    next.disabled = start + pageSize >= matches.length;
+    pageNumber.textContent = `Page ${page + 1} of ${Math.ceil(matches.length / pageSize)}`;
   }
 
-  search.addEventListener("input", updateFilters);
-  for (const filter of [category, severity, baseline].filter(Boolean)) {
-    filter.addEventListener("change", updateFilters);
+  function resetPage() {
+    page = 0;
+    update();
   }
-  sort.addEventListener("change", updateSort);
-  controls.addEventListener("submit", (event) => event.preventDefault());
-  controls.addEventListener("reset", () => {
-    requestAnimationFrame(() => {
-      updateSort();
-      updateFilters();
-    });
+
+  search.addEventListener("input", resetPage);
+  controls.addEventListener("change", resetPage);
+  controls.addEventListener("submit", event => event.preventDefault());
+  controls.addEventListener("reset", () => requestAnimationFrame(resetPage));
+  previous.addEventListener("click", () => {
+    page--;
+    update();
+    if (previous.disabled) next.focus();
+  });
+  next.addEventListener("click", () => {
+    page++;
+    update();
+    if (next.disabled) previous.focus();
   });
   controls.hidden = false;
-  updateFilters();
+  update();
 })();

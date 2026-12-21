@@ -43,7 +43,7 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in resolved], [original["findings"][1]["id"]])
         self.assertEqual([report["baseline"][key] for key in ("new", "existing", "resolved")],
                          [1, 1, 1])
-        _, terminal, _ = self.scan("--baseline", str(self.baseline), format="terminal")
+        _, terminal, _ = self.scan("--baseline", str(self.baseline), "--verbose", format="terminal")
         self.assertIn("1 new, 1 existing, 1 resolved", terminal)
         previous_column = original["findings"][1]["column"]
         self.assertIn(f"[resolved] app.py:2:{previous_column} F401", terminal)
