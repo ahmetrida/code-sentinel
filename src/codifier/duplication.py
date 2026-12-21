@@ -1,6 +1,9 @@
 """Detect exact repeated token blocks without executing source."""
 import io
+import json
 import tokenize
+
+from .baseline import finding_fingerprint
 
 BLOCK_SIZE = 50
 MAX_TOKENS = 100_000
@@ -29,14 +32,18 @@ def detect_duplicates(sources):
             line, column = block[0].start
             if key in seen:
                 original_path, original_line = seen[key]
-                findings.append({
+                finding = {
                     "rule": "DUP001", "category": "maintainability",
                     "severity": "warning", "path": path,
                     "line": line, "column": column + 1,
                     "message": f"Repeated token block; first occurrence: {original_path}:{original_line}",
                     "suggested_action": "Review whether shared logic can be extracted.",
                     "analyser": "codifier",
-                })
+                }
+                finding["fingerprint"] = finding_fingerprint(
+                    finding, json.dumps(key, separators=(",", ":")).encode("ascii")
+                )
+                findings.append(finding)
             else:
                 seen[key] = (path, line)
     return findings

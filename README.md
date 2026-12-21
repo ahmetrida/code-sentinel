@@ -73,6 +73,19 @@ This option sends package names and exact `==` pins from root manifests to the [
 
 If there are no supported dependency declarations, the report shows that the advisory check had no inputs. Check the [Supported Features And Limits](docs/support.md) for accepted manifests.
 
+## Compare Scans
+
+Save a completed JSON scan, then pass it to the next scan.
+
+```sh
+codifier scan . --format json --output baseline.json
+codifier scan . --baseline baseline.json --format html --output comparison.html
+```
+
+Save the baseline even if its quality gate fails. Use the same project folder, Ruff version, and advisory check setting for both scans. Reports from releases without finding IDs need to be regenerated. The comparison shows new, existing, and resolved findings. Ordinary quality gates still count all current findings.
+
+Finding IDs ignore line numbers. They use the rule, file path, and diagnostic context. A file rename or an edit on the flagged line can show up as a resolved finding plus a new one. Identical findings are counted separately.
+
 ## Development
 
 ```sh
