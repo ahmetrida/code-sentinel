@@ -194,32 +194,42 @@ def render_dashboard(report, *, coverage_label, advisory_label, threshold_label)
 {icons}
 <a class="skip" href="#main">Skip To Report</a>
 <header class="top"><div class="shell">
-<span class="brand">{_icon("scan-line")} Codifier</span>
+<span class="brand">{_icon("code-logo")} Codifier</span>
+<nav aria-label="Report Sections"><a href="#overview">Overview</a><a href="#findings">Findings</a><a href="#dependencies">Dependencies</a></nav>
 <label class="theme" hidden>{_icon("sun-moon")} Theme <select id="theme">
 <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label>
 </div></header>
 <main id="main" class="shell">
-<div class="project"><p class="eyebrow">Python Scan Report</p><h1>{_text(report["metadata"]["project"])}</h1>
-<p class="muted">{_badge(scan["status"])} · {scan["python_files"]} Python file(s) analysed · {counts["total"]} current finding(s)</p></div>
+<section class="project-hero" aria-label="Project And Quality Gate">
+<div class="project"><p class="eyebrow">{_icon("scan-line")} Python Scan Report</p>
+<h1>{_text(report["metadata"]["project"])}</h1>
+<p class="project-stats">{_badge(scan["status"])}<span>{scan["python_files"]} Python files analysed</span>
+<span>{counts["total"]} current findings</span></p>
+<a class="hero-link" href="#findings">Review Findings <span aria-hidden="true">→</span></a>
+</div>
 <section class="panel gate" aria-label="Quality Gate">
-<div><h2>Quality Gate</h2><p class="gate-state">{_badge(gate["status"])}</p>
-{reasons}</div>
-<div class="gate-details"><h3>Thresholds</h3><p class="muted">{_text(threshold_label)}</p>
-<p>{gate["errors"]} error(s) · {gate["warnings"]} warning(s) counted by the gate</p>{gate_scope}</div>
+<div class="gate-heading">{_icon("shield-check")}<h2>Quality Gate</h2>{_badge(gate["status"])}</div>
+{reasons}
+<details class="gate-details"><summary>Gate Thresholds</summary><p class="muted">{_text(threshold_label)}</p>
+<p>{gate["errors"]} error(s) · {gate["warnings"]} warning(s) counted by the gate</p>{gate_scope}</details>
 </section>
-<section class="section"><h2>Code Quality Overview</h2><div class="cards">{metrics}</div></section>
+</section>
+<section class="section" id="overview"><h2>Code Quality Overview</h2><div class="cards">{metrics}</div></section>
 {comparison}
 <section class="section"><h2>Finding Distribution</h2><div class="duo">{_chart("By Category", category)}
 {_chart("By Severity", counts["by_severity"])}</div></section>
 <section class="section" id="findings"><h2>Findings</h2>{_findings(report)}</section>
-<section class="section"><h2>Dependencies</h2><div class="panel"><p>{_text(advisory_label)}</p>
+<section class="section" id="dependencies"><h2>Dependencies</h2><div class="panel"><p>{_text(advisory_label)}</p>
 {_dependency_table(report["dependencies"])}</div></section>
 <section class="section"><div class="panel"><details><summary>Analysis Details</summary>
 <dl>{_analysis_details(report)}</dl></details></div>
 <div class="panel"><details><summary>Analysis Limitations</summary><ul>{limitations}</ul></details></div></section>
-<footer>Codifier · Offline Scan Report</footer>
 </main>
+<footer class="shell">
+<span>Codifier · Offline Scan Report</span>
+<a href="https://github.com/ahmetrida/codifier" rel="noreferrer">Codifier On GitHub</a>
+</footer>
 <script type="text/javascript">{script}</script>
 <!-- Third-party licences
 {licences}

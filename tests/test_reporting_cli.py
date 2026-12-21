@@ -127,8 +127,10 @@ class ReportingCliTests(unittest.TestCase):
         self.assertTrue(metadata["versions"]["python"])
         self.assertTrue(metadata["started_at"].endswith("+00:00"))
         self.assertGreaterEqual(metadata["duration_seconds"], 0)
-        self.assertIn("2 current finding(s)", html)
+        self.assertIn(">2 current findings</span>", html)
         self.assertIn("topic/&lt;example&gt;", html)
+        self.assertIn('<use href="#icon-code-logo">', html)
+        self.assertIn('href="https://github.com/ahmetrida/codifier" rel="noreferrer">Codifier On GitHub', html)
 
     def test_report_without_git_metadata_still_completes(self):
         with patch("codifier.provenance._git_value", return_value=None):
