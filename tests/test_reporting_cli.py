@@ -104,6 +104,28 @@ class ReportingCliTests(unittest.TestCase):
         self.assertEqual((code, output), (2, ""))
         self.assertIn("Coverage report exceeds size limit", errors)
 
+    def test_missing_coverage_file_explains_how_to_continue(self):
+        code, output, errors = self.run_scan("--coverage", self.root / "missing.xml")
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("Check the --coverage path or generate the XML first", errors)
+
+    def test_subprocess_findings_have_distinct_guidance(self):
+        self.source.write_text(
+            'import subprocess\n\ndef inspect(path):\n    subprocess.run(["tool", path])\n',
+            encoding="utf-8",
+        )
+        code, output, errors = self.run_scan("--format", "json")
+        self.assertEqual((code, errors), (1, ""))
+        findings = {finding["rule"]: finding for finding in json.loads(output)["findings"]}
+        self.assertEqual(findings["S603"]["line"], findings["S607"]["line"])
+        self.assertIn("validate inputs", findings["S603"]["suggested_action"])
+        self.assertIn("trusted absolute path", findings["S607"]["suggested_action"])
+        self.assertNotEqual(findings["S603"]["documentation_url"], findings["S607"]["documentation_url"])
+        _, terminal, _ = self.run_scan()
+        self.assertIn(findings["S603"]["suggested_action"], terminal)
+        _, html, _ = self.run_scan("--format", "html")
+        self.assertIn(f'href="{findings["S607"]["documentation_url"]}"', html)
+
     def test_finding_threshold(self):
         (self.root / "app.py").write_text("import os\n", encoding="utf-8")
         code, output, _ = self.run_scan("--format", "json", "--max-warnings", "1")

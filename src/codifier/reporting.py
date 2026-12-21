@@ -3,6 +3,8 @@ from html import escape
 import json
 import re
 
+from .scanner import RUFF_RULE_DOCS
+
 
 def safe_requirement(requirement):
     """Keep ordinary package constraints, omit URLs and other free-form input."""
@@ -47,6 +49,8 @@ def _coverage_label(coverage):
 
 
 def _advisory_label(check):
+    if check["status"] == "no_inputs":
+        return "Not run. No supported dependency declarations were found."
     status = check["status"].replace("_", " ").capitalize()
     return (f"{status} · {check['checked']} unique pin(s) checked, "
             f"{check['skipped']} declaration(s) skipped")
@@ -71,6 +75,9 @@ def render_terminal(report):
     for finding in report["findings"]:
         lines.append(f"{finding['path']}:{finding['line']}:{finding['column']} "
                      f"{finding['rule']} {finding['message']}")
+        if "documentation_url" in finding:
+            lines.append(f"  Suggested action: {finding['suggested_action']}")
+            lines.append(f"  Rule documentation: {finding['documentation_url']}")
     lines.append(f"{len(report['findings'])} finding(s)")
     lines.extend(report["gate"]["failures"])
     lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
@@ -87,8 +94,17 @@ def render_html(report):
     def cell(value):
         return escape(str(value), quote=True)
 
+    def finding_cell(item, key):
+        if key != "suggested_action":
+            return cell(item[key])
+        action = cell(item[key])
+        url = item.get("documentation_url", "")
+        if url.startswith(RUFF_RULE_DOCS):
+            return f'{action} <a href="{cell(url)}">Rule documentation</a>'
+        return action
+
     def rows(items, keys, empty):
-        return "".join("<tr>" + "".join(f"<td>{cell(item[key])}</td>" for key in keys)
+        return "".join("<tr>" + "".join(f"<td>{finding_cell(item, key)}</td>" for key in keys)
                        + "</tr>" for item in items) or (
                            f'<tr><td colspan="{len(keys)}">{cell(empty)}</td></tr>')
 

@@ -72,6 +72,19 @@ Keep the executable and `scan .` from your platform's command. Change the option
 | Require 80% Line Coverage | `--coverage coverage.xml --min-coverage 80`. Use the XML produced by the project's test tools. |
 | Check For Known Dependency Advisories | `--check-advisories`. This sends exact package names and versions to OSV. Use it only when those details may be shared. The project needs exact version pins for the declarations to be checked. |
 
+## Generate A Coverage Report
+
+If you maintain the project and its tests use `unittest`, you can generate the XML with [Coverage.py](https://coverage.readthedocs.io/). Run these commands in the project's Python environment. The second command runs the project's tests.
+
+```sh
+python -m pip install coverage
+python -m coverage run -m unittest discover -s tests
+python -m coverage xml -o coverage.xml
+codifier scan . --coverage coverage.xml
+```
+
+For other test runners, use the project's own coverage instructions. For advisory checks, use exact versions from the project's dependency tooling. Codifier reads supported declarations from root manifests and does not resolve ranges.
+
 ## If Something Goes Wrong
 
 | What You See | What To Do |

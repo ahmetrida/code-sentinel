@@ -43,9 +43,12 @@ def main(argv=None):
             advisory_findings, advisory_check = check_advisories(dependencies)
             findings.extend(advisory_findings)
         gate = evaluate(findings, coverage, **thresholds)
-        if advisory_check and advisory_check["status"] != "complete":
+        if advisory_check and advisory_check["status"] in {"partial", "unavailable"}:
             gate["status"] = "incomplete"
-            gate["failures"].append("Advisory checks require exact PyPI pins.")
+            gate["failures"].append(
+                f"Advisory checks skipped {advisory_check['skipped']} declaration(s) "
+                "without a supported exact PyPI version."
+            )
         scan_status = "incomplete" if gate["status"] == "incomplete" else "completed"
         if not python_files:
             scan_status = "unsupported"

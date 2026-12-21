@@ -71,6 +71,8 @@ codifier scan . --check-advisories
 
 This option sends package names and exact `==` pins from root manifests to the [Public OSV API](https://google.github.io/osv.dev/api/). Use it only with declarations that can be shared. Matches count as warnings. Skipped declarations or a failed lookup make the scan incomplete.
 
+If there are no supported dependency declarations, the report shows that the advisory check had no inputs. Check the [Supported Features And Limits](docs/support.md) for accepted manifests.
+
 ## Development
 
 ```sh
