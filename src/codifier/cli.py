@@ -29,7 +29,11 @@ def main(argv=None):
     command.add_argument("--check-advisories", action="store_true",
                          help="Send exact PyPI package pins to OSV for advisory checks")
     command.add_argument("--baseline", type=Path, help="Compare findings with a saved JSON report")
+    command.add_argument("--gate-new-findings", action="store_true",
+                         help="Apply finding limits only to new findings in a baseline comparison")
     args = parser.parse_args(argv)
+    if args.gate_new_findings and args.baseline is None:
+        command.error("--gate-new-findings requires --baseline")
     thresholds = {
         "max_errors": args.max_errors,
         "max_warnings": args.max_warnings,
@@ -64,6 +68,13 @@ def main(argv=None):
                              scan_summary, advisory_check)
         if baseline is not None:
             report["baseline"] = compare_findings(report, baseline)
+        if args.gate_new_findings:
+            new_findings = [
+                item for item in report["findings"] if item["baseline_status"] == "new"
+            ]
+            gate = evaluate(new_findings, coverage, **thresholds)
+            gate["scope"] = "new_findings"
+            report["gate"] = gate
         rendered = RENDERERS[args.format](report)
         if args.output is None:
             sys.stdout.write(rendered)
