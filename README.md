@@ -40,6 +40,8 @@ codifier scan . --format html --output report.html
 
 Open `report.html` in a browser. For automation, use `--format json`. Reports go to stdout by default. Pass `--output` to write a new file.
 
+The HTML overview shows the gate, finding counts, and baseline changes when available. HTML and JSON include the project folder name, scan timing, tool versions, and Git branch and commit when available. Review those details before sharing a report.
+
 ## What It Checks
 
 | Area | Checks |
@@ -83,6 +85,8 @@ codifier scan . --baseline baseline.json --format html --output comparison.html
 ```
 
 Save the baseline even if its quality gate fails. Use the same project folder, Ruff version, and advisory check setting for both scans. Reports from releases without finding IDs need to be regenerated. The comparison shows new, existing, and resolved findings. Ordinary quality gates still count all current findings.
+
+Use `--baseline baseline.json --gate-new-findings` to apply the error and warning limits only to new findings. Required coverage still applies. See the [GitHub Actions Example](docs/ci.md).
 
 Finding IDs ignore line numbers. They use the rule, file path, and diagnostic context. A file rename or an edit on the flagged line can show up as a resolved finding plus a new one. Identical findings are counted separately.
 

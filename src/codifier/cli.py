@@ -1,14 +1,17 @@
 """Command-line entry point."""
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import sys
+from time import perf_counter
 
 from .advisories import check_advisories
 from .baseline import compare_findings, load_baseline
 from .coverage import read_coverage
 from .dependencies import inventory, read_project_manifest
 from .gates import evaluate
+from .provenance import scan_provenance
 from .reporting import make_report, render_html, render_json, render_terminal
 from .scanner import scan_project
 from .settings import project_settings
@@ -30,8 +33,14 @@ def main(argv=None):
     command.add_argument("--check-advisories", action="store_true",
                          help="Send exact PyPI package pins to OSV for advisory checks")
     command.add_argument("--baseline", type=Path, help="Compare findings with a saved JSON report")
+    command.add_argument("--gate-new-findings", action="store_true",
+                         help="Apply finding limits only to new findings in a baseline comparison")
     args = parser.parse_args(argv)
+    if args.gate_new_findings and args.baseline is None:
+        command.error("--gate-new-findings requires --baseline")
     try:
+        started = datetime.now(timezone.utc)
+        clock = perf_counter()
         baseline = load_baseline(args.baseline) if args.baseline is not None else None
         root = args.root.resolve(strict=True)
         manifest = read_project_manifest(root)
@@ -65,8 +74,18 @@ def main(argv=None):
         report = make_report(findings, dependencies, coverage, gate, thresholds,
                              scan_summary, advisory_check)
         report["scan_scope"] = scope
+        report["metadata"] = scan_provenance(root)
+        report["metadata"]["started_at"] = started.isoformat(timespec="seconds")
+        report["metadata"]["duration_seconds"] = round(perf_counter() - clock, 3)
         if baseline is not None:
             report["baseline"] = compare_findings(report, baseline)
+        if args.gate_new_findings:
+            new_findings = [
+                item for item in report["findings"] if item["baseline_status"] == "new"
+            ]
+            gate = evaluate(new_findings, coverage, **thresholds)
+            gate["scope"] = "new_findings"
+            report["gate"] = gate
         rendered = RENDERERS[args.format](report)
         if args.output is None:
             sys.stdout.write(rendered)

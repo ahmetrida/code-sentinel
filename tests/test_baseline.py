@@ -83,3 +83,42 @@ class BaselineTests(unittest.TestCase):
         code, output, errors = self.scan("--baseline", str(self.baseline), "--check-advisories")
         self.assertEqual((code, output), (2, ""))
         self.assertIn("same advisory check setting", errors)
+
+    def test_new_findings_gate_uses_only_new_occurrences(self):
+        self.save_baseline()
+        args = ("--baseline", str(self.baseline), "--gate-new-findings")
+        code, output, errors = self.scan(*args)
+        report = json.loads(output)
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(len(report["findings"]), 2)
+        self.assertEqual(report["gate"]["scope"], "new_findings")
+        self.assertEqual(report["gate"]["warnings"], 0)
+        self.source.write_text("import os\nimport sys\nimport math\n", encoding="utf-8")
+        code, output, _ = self.scan(*args)
+        report = json.loads(output)
+        self.assertEqual(code, 1)
+        self.assertEqual(report["gate"]["warnings"], 1)
+        code, terminal, _ = self.scan(*args, format="terminal")
+        self.assertEqual(code, 1)
+        self.assertIn("Finding limits apply to new findings only.", terminal)
+
+    def test_new_findings_gate_keeps_coverage_requirements(self):
+        self.save_baseline()
+        args = ("--baseline", str(self.baseline), "--gate-new-findings", "--min-coverage", "80")
+        coverage = self.root / "coverage.xml"
+        coverage.write_text('<coverage line-rate="0.5"/>', encoding="utf-8")
+        code, output, _ = self.scan(*args, "--coverage", str(coverage))
+        report = json.loads(output)
+        self.assertEqual(code, 1)
+        self.assertEqual(report["gate"]["warnings"], 0)
+        self.assertIn("Minimum coverage not met", report["gate"]["failures"][0])
+        code, output, errors = self.scan(*args)
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("must be complete", errors)
+
+    def test_new_findings_gate_requires_a_baseline(self):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit) as result:
+                main(["scan", str(self.root), "--gate-new-findings"])
+        self.assertEqual(result.exception.code, 2)
+        self.assertIn("--gate-new-findings requires --baseline", stderr.getvalue())
