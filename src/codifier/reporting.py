@@ -5,6 +5,7 @@ import re
 
 from .baseline import FINDING_ID_VERSION, identify_findings
 from .dashboard import render_dashboard
+from .finding_context import finding_evidence, finding_scope
 
 
 def safe_requirement(requirement):
@@ -27,10 +28,14 @@ def make_report(findings, dependencies, coverage, gate, thresholds, scan_summary
         "advisory_check": advisory_check if advisory_check is not None else {
             "status": "disabled", "checked": 0, "skipped": 0,
         },
-        "findings": identify_findings(findings),
+        "findings": [
+            {**item, "scope": finding_scope(item), "evidence": finding_evidence(item)}
+            for item in identify_findings(findings)
+        ],
         "finding_counts": {
             "total": len(findings),
             "by_category": dict(sorted(Counter(item["category"] for item in findings).items())),
+            "by_scope": dict(sorted(Counter(finding_scope(item) for item in findings).items())),
             "by_severity": dict(sorted(Counter(item["severity"] for item in findings).items())),
         },
         "dependencies": [
@@ -76,7 +81,7 @@ def _baseline_label(comparison):
             f"{comparison['resolved']} resolved")
 
 
-def render_terminal(report):
+def render_terminal(report, *, details=False):
     scan = report["scan"]
     gate = report["gate"]
     lines = [f"Scan: {scan['status'].upper()}",
@@ -90,6 +95,18 @@ def render_terminal(report):
     comparison = report.get("baseline")
     if comparison is not None:
         lines.append(f"Baseline comparison: {_baseline_label(comparison)}")
+    counts = report["finding_counts"]
+    lines.append(f"{counts['total']} finding(s)")
+    if counts["by_scope"]:
+        lines.append("Finding scope: " + ", ".join(
+            f"{count} {scope}" for scope, count in counts["by_scope"].items()
+        ))
+    lines.extend(gate["failures"])
+    lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
+    if not details:
+        if counts["total"] or (comparison and comparison["resolved"]):
+            lines.append("Use --verbose for details or --format html for the dashboard.")
+        return "\n".join(_text(line) for line in lines) + "\n"
     for finding in report["findings"]:
         status = f"[{finding['baseline_status']}] " if comparison is not None else ""
         lines.append(f"{status}{finding['path']}:{finding['line']}:{finding['column']} "
@@ -102,9 +119,6 @@ def render_terminal(report):
     if comparison is not None:
         for finding in comparison["resolved_findings"]:
             lines.append(f"[resolved] {finding['path']}:{finding['line']}:{finding['column']} {finding['rule']}")
-    lines.append(f"{len(report['findings'])} finding(s)")
-    lines.extend(gate["failures"])
-    lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
     for entry in report["dependencies"]:
         lines.append(f"{entry['manifest']} [{entry['group']}]: {entry['requirement']}")
     return "\n".join(_text(line) for line in lines) + "\n"

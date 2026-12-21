@@ -189,10 +189,17 @@ meter { height: .65rem }
 @media (max-width: 52rem) {
   .project-hero { grid-template-columns: 1fr; gap: 1.3rem }
   #overview .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .top nav { display: none }
+  .top .shell { flex-wrap: wrap; justify-content: flex-start; padding-block: .6rem }
+  .top nav { flex-wrap: wrap }
 }
 @media (max-width: 27rem) {
   .shell { padding-inline: .95rem }
   #overview .cards { grid-template-columns: 1fr }
   .project-stats span:not(.badge) + span:not(.badge)::before { content: none; padding: 0 }
 }
+
+.finding-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem }
+.finding-pages button:enabled { cursor: pointer }
+.finding-pages button:disabled { color: var(--muted) }
+.finding-list > h3 { margin-block: .85rem .25rem }
+.hero-link:hover { border-color: var(--accent) }

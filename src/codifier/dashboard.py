@@ -7,6 +7,7 @@ from importlib.resources import files
 import re
 
 from .scanner import RUFF_RULE_DOCS
+from .finding_context import source_scope
 
 
 def _text(value):
@@ -68,12 +69,18 @@ def _finding(finding):
     severity = finding["severity"]
     status = finding.get("baseline_status", "")
     category = finding.get("category", "")
+    scope = finding.get("scope") or ("dependency" if finding["line"] == 0 else source_scope(finding["path"]))
     location = path
     if finding["line"]:
         location += f':{finding["line"]}:{finding["column"]}'
     data = (f'data-path="{path}" data-line="{finding["line"]}" data-category="{_text(category)}" '
-            f'data-severity="{_text(severity)}" data-baseline="{_text(status)}"')
-    badges = _badge(severity) + (_badge(status) if status else "")
+            f'data-severity="{_text(severity)}" data-baseline="{_text(status)}" '
+            f'data-scope="{_text(scope)}" data-rule="{rule}"')
+    labels = {"syntax_error": "Syntax Error", "advisory_match": "Advisory Match", "review_needed": "Needs Review"}
+    evidence = finding.get("evidence")
+    badges = _badge(scope) + (_badge(status) if status else "")
+    if evidence:
+        badges += _badge(labels[evidence])
     if status == "resolved":
         title = f'<code>{rule}</code>'
         details = '<p>This finding appeared at this location in the baseline.</p>'
@@ -87,7 +94,7 @@ def _finding(finding):
         if url.startswith((RUFF_RULE_DOCS, "https://osv.dev/vulnerability/")):
             link = f'<p><a href="{_text(url)}" rel="noreferrer">Rule Documentation</a></p>'
         details = (f'<p><strong>Suggested Fix</strong><br>{action}</p>{link}'
-                   f'<p class="muted">{_text(category.title())} · {_text(finding["analyser"])}</p>')
+                   f'<p class="muted">{_text(category.title())} · {_text(finding["analyser"])} · Gate level: {_text(severity)}</p>')
         if finding.get("related_paths"):
             related = ", ".join(f"<code>{_text(path)}</code>" for path in finding["related_paths"])
             details += f"<p>Also Declared In {related}</p>"
@@ -113,11 +120,14 @@ def _findings(report):
         return f'<p class="info">{message}</p>'
     categories = [("","All Categories"), *((name, name.title()) for name in report["finding_counts"]["by_category"])]
     filters = _filter("Category", "category", categories)
-    filters += _filter("Severity", "severity", [("", "All Severities"), ("error", "Error"), ("warning", "Warning")])
+    filters += _filter("Scope", "scope", [
+        ("", "All Scopes"), ("production", "Production"), ("test", "Test"), ("dependency", "Dependency"),
+    ])
+    filters += _filter("Gate Level", "severity", [("", "All Levels"), ("error", "Error"), ("warning", "Warning")])
     if baseline:
         filters += _filter("Change", "baseline", [("", "All Changes"), ("new", "New"),
                                                   ("existing", "Existing"), ("resolved", "Resolved")])
-    filters += _filter("Sort By", "sort", [("", "Scan Order"), ("severity", "Severity"), ("file", "File & Line")])
+    filters += _filter("Sort By", "sort", [("", "Scan Order"), ("rule", "Group By Rule"), ("severity", "Gate Level"), ("file", "File & Line")])
     items = "".join(_finding(item) for item in sources)
     items += "".join(_finding({**item, "baseline_status": "resolved"}) for item in resolved)
     return f"""<form id="finding-controls" class="controls" hidden>
@@ -125,7 +135,11 @@ def _findings(report):
 {filters}<button type="reset">Clear Filters</button></form>
 <p id="result-count" role="status">{len(sources) + len(resolved)} findings shown</p>
 <p id="no-matches" class="info" hidden>No findings match these filters.</p>
-<div id="finding-list" class="finding-list">{items}</div>"""
+<div id="finding-list" class="finding-list">{items}</div>
+<nav id="finding-pages" class="finding-pages" aria-label="Finding Pages" hidden>
+<button type="button" id="previous-page">Previous</button>
+<span id="page-number"></span>
+<button type="button" id="next-page">Next</button></nav>"""
 
 
 def _dependency_table(dependencies):
@@ -203,7 +217,7 @@ def render_dashboard(report, *, coverage_label, advisory_label, threshold_label)
 <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label>
 </div></header>
-<main id="main" class="shell">
+<main id="main" class="shell" tabindex="-1">
 <section class="project-hero" aria-label="Project And Quality Gate">
 <div class="project"><p class="eyebrow">{_icon("scan-line")} Python Scan Report</p>
 <h1>{_text(report["metadata"]["project"])}</h1>
@@ -218,12 +232,12 @@ def render_dashboard(report, *, coverage_label, advisory_label, threshold_label)
 <p>{gate["errors"]} error(s) · {gate["warnings"]} warning(s) counted by the gate</p>{gate_scope}</details>
 </section>
 </section>
-<section class="section" id="overview"><h2>Code Quality Overview</h2><div class="cards">{metrics}</div></section>
+<section class="section" id="overview" tabindex="-1"><h2>Code Quality Overview</h2><div class="cards">{metrics}</div></section>
 {comparison}
 <section class="section"><h2>Finding Distribution</h2><div class="duo">{_chart("By Category", category)}
-{_chart("By Severity", counts["by_severity"])}</div></section>
-<section class="section" id="findings"><h2>Findings</h2>{_findings(report)}</section>
-<section class="section" id="dependencies"><h2>Dependencies</h2><div class="panel"><p>{_text(advisory_label)}</p>
+{_chart("By Gate Level", counts["by_severity"])}</div></section>
+<section class="section" id="findings" tabindex="-1"><h2>Findings</h2>{_findings(report)}</section>
+<section class="section" id="dependencies" tabindex="-1"><h2>Dependencies</h2><div class="panel"><p>{_text(advisory_label)}</p>
 {_dependency_table(report["dependencies"])}</div></section>
 <section class="section"><div class="panel"><details><summary>Analysis Details</summary>
 <dl>{_analysis_details(report)}</dl></details></div>

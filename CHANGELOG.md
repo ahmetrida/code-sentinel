@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Show a short terminal summary by default. Use `--verbose` for detailed findings.
+- Label production and test findings, distinguish directly detected syntax errors and advisory matches from findings that need review, and omit direct assertions in conventional test functions.
+- Add a scope filter, rule grouping, and paged results to the offline dashboard. Improve keyboard navigation between report sections.
+
 ## v0.3.0
 
 - Replace the HTML overview with an offline dashboard. Add quality metrics, finding distributions, searchable and expandable findings, and light and dark themes.
