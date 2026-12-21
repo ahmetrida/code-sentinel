@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
 
 - Replace the HTML overview with an offline dashboard. Add quality metrics, finding distributions, searchable and expandable findings, and light and dark themes.
 - Preview a report locally with `codifier view`. Use `--quiet` or `--verbose` to control scan output.

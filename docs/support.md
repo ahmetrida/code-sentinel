@@ -1,6 +1,6 @@
 # Supported Features And Limits
 
-This page describes Codifier v0.2.0. For the latest stable version, see the [Release Notes](https://github.com/ahmetrida/codifier/releases/latest).
+This page describes Codifier v0.3.0. For the latest stable version, see the [Release Notes](https://github.com/ahmetrida/codifier/releases/latest).
 
 ## Best Fit
 
@@ -22,7 +22,7 @@ Run the CLI with Python 3.11 or newer. Project CI runs on Linux, macOS, and Wind
 | Dependency Advisories | `--check-advisories` checks exact PyPI `==` pins against OSV. Matches count as warnings. | Opt-in only. Names and versions go to OSV, including exact pins with markers or in optional groups. It does not resolve ranges, check direct URLs, or find indirect dependencies. Skipped declarations or a failed lookup make the scan incomplete. |
 | Coverage | Imports the overall line rate from an existing UTF-8 coverage XML file. Supports the `coverage` element with a `line-rate` value from 0 to 1. | No test runner, coverage generation, per-file or branch coverage. Missing optional coverage shows as unavailable. |
 | Quality Gates | Set allowed error and warning counts and optionally require a minimum line coverage percentage | Set defaults in `[tool.codifier]`. Command-line thresholds take precedence. |
-| Reports | Terminal output, JSON for scripts and CI, and an offline HTML report that opens in a browser | No hosted dashboard, accounts, database, IDE extension, or report history. Existing report files are protected from overwrites. |
+| Reports | Terminal output, JSON for scripts and CI, an offline HTML dashboard, and SARIF for GitHub Code Scanning | No hosted dashboard, accounts, database, IDE extension, or report history. Existing report files are protected from overwrites. |
 | Automation | CLI exit codes work in CI. This repository tests the tool with GitHub Actions. | There is no dedicated GitHub Action or automatic PR annotation. |
 
 The scan reads files without importing or running project code. It does not install project dependencies or change source files. Install Codifier separately. Network access is used by the installer and by optional OSV checks.
