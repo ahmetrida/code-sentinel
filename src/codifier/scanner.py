@@ -7,6 +7,7 @@ import sys
 
 from .baseline import finding_fingerprint
 from .duplication import detect_duplicates
+from .settings import DEFAULT_RULES
 
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
 MAX_BYTES = 2_000_000
@@ -55,17 +56,21 @@ def _ruff_command():
         pass
     return RUFF_MODULE
 
-def discover(root: Path):
+def discover(root: Path, *, excluded_paths=()):
+    excluded_paths = frozenset(excluded_paths)
+
     def on_error(error):
         raise error
     for directory, dirs, files in os.walk(root, followlinks=False, onerror=on_error):
         base = Path(directory)
         dirs[:] = sorted(d for d in dirs if d not in EXCLUDED
+                         and (base / d).relative_to(root).as_posix() not in excluded_paths
                          and not (base / d).is_symlink()
                          and (base / d).resolve().is_relative_to(root))
         for name in sorted(files):
             path = base / name
-            if path.suffix == ".py" and not path.is_symlink() and path.is_file() and path.resolve().is_relative_to(root):
+            if (path.suffix == ".py" and path.relative_to(root).as_posix() not in excluded_paths
+                    and not path.is_symlink() and path.is_file() and path.resolve().is_relative_to(root)):
                 yield path
 
 def scan(root: Path):
@@ -73,7 +78,7 @@ def scan(root: Path):
     return findings
 
 
-def scan_project(root: Path):
+def scan_project(root: Path, *, excluded_paths=(), select=DEFAULT_RULES):
     """Return findings and the number of Python files analysed."""
     root = root.resolve(strict=True)
     if not root.is_dir():
@@ -82,7 +87,8 @@ def scan_project(root: Path):
     sources = []
     total_bytes = 0
     ruff = None
-    for index, path in enumerate(discover(root)):
+    selection = ",".join(select)
+    for index, path in enumerate(discover(root, excluded_paths=excluded_paths)):
         if index >= MAX_FILES:
             raise ValueError("Source count exceeds scan limit.")
         relative = path.relative_to(root).as_posix()
@@ -98,7 +104,7 @@ def scan_project(root: Path):
             ruff = _ruff_command()
         result = subprocess.run(
             [*ruff, "check", "--isolated", "--no-cache",
-             "--no-fix", "--select", "E9,F,C90,S", "--output-format", "json", "--stdin-filename", "source.py", "-"],
+             "--no-fix", "--select", selection, "--output-format", "json", "--stdin-filename", "source.py", "-"],
             input=data, capture_output=True, timeout=30, cwd=RUFF_CWD,
         )
         if result.returncode not in (0, 1):
