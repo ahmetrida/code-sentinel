@@ -40,7 +40,9 @@ codifier scan . --format html --output report.html
 
 Open `report.html` in a browser. For automation, use `--format json`. Reports go to stdout by default. Pass `--output` to write a new file.
 
-The HTML overview shows the gate, finding counts, and baseline changes when available. HTML and JSON include the project folder name, scan timing, tool versions, and Git branch and commit when available. Review those details before sharing a report.
+The standalone HTML dashboard opens offline. Check the gate and coverage first, then search, filter, sort, or expand findings. Baseline comparisons distinguish new, existing, and resolved findings. Use the theme switcher to choose light, dark, or system mode.
+
+HTML and JSON include the project folder name, scan timing, tool versions, and Git branch and commit when available. Review those details before sharing a report. Documentation links open only when selected.
 
 ## What It Checks
 

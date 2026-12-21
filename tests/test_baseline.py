@@ -48,9 +48,8 @@ class BaselineTests(unittest.TestCase):
         previous_column = original["findings"][1]["column"]
         self.assertIn(f"[resolved] app.py:2:{previous_column} F401", terminal)
         _, html, _ = self.scan("--baseline", str(self.baseline), format="html")
-        self.assertIn("<h2>Resolved Findings</h2>", html)
-        self.assertIn("<td>existing</td>", html)
-        self.assertIn("<td>new</td>", html)
+        for status in ("resolved", "existing", "new"):
+            self.assertIn(f'data-baseline="{status}"', html)
 
     def test_identical_repeated_findings_are_counted_separately(self):
         self.source.write_text(

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Replace the HTML overview with an offline dashboard. Add quality metrics, finding distributions, searchable and expandable findings, and light and dark themes.
+
 ## v0.2.0
 
 - Add a compact HTML overview with finding counts and baseline cards. Include scan timing, tool versions, and optional Git context in HTML and JSON reports.
