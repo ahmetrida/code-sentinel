@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
 - Add a compact HTML overview with finding counts and baseline cards. Include scan timing, tool versions, and optional Git context in HTML and JSON reports.
 - Add specific next steps and Ruff rule links for common findings, including the S603 and S607 subprocess warnings.

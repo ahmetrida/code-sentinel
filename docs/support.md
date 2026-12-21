@@ -1,6 +1,6 @@
 # Supported Features And Limits
 
-This page describes the current development branch. For the latest stable version, see the [Release Notes](https://github.com/ahmetrida/codifier/releases/latest).
+This page describes Codifier v0.2.0. For the latest stable version, see the [Release Notes](https://github.com/ahmetrida/codifier/releases/latest).
 
 ## Best Fit
 
