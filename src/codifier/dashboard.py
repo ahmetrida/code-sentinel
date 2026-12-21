@@ -81,13 +81,16 @@ def _finding(finding):
         title = f'<code>{rule}</code><span>{_text(finding["message"])}</span>'
         action = _text(finding["suggested_action"])
         url = finding.get("documentation_url", "")
-        if finding["analyser"] == "osv" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", finding["rule"]):
+        if not url and finding["analyser"] == "osv" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", finding["rule"]):
             url = f'https://osv.dev/vulnerability/{finding["rule"]}'
         link = ""
         if url.startswith((RUFF_RULE_DOCS, "https://osv.dev/vulnerability/")):
             link = f'<p><a href="{_text(url)}" rel="noreferrer">Rule Documentation</a></p>'
         details = (f'<p><strong>Suggested Fix</strong><br>{action}</p>{link}'
                    f'<p class="muted">{_text(category.title())} · {_text(finding["analyser"])}</p>')
+        if finding.get("related_paths"):
+            related = ", ".join(f"<code>{_text(path)}</code>" for path in finding["related_paths"])
+            details += f"<p>Also Declared In {related}</p>"
     return f"""<details class="finding" {data}>
 <summary><span><span class="finding-title">{badges}{title}</span>
 <code class="finding-location">{location}</code></span>

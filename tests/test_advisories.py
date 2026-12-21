@@ -53,6 +53,22 @@ class AdvisoryTests(unittest.TestCase):
             "queries": [{"package": {"name": "some-package", "ecosystem": "PyPI"}, "version": "1.0"}]
         })
 
+    def test_duplicate_advisory_across_manifests_counts_once(self):
+        self.requirements.write_text("example==1.0\n", encoding="utf-8")
+        (self.root / "pyproject.toml").write_text(
+            '[project]\ndependencies = ["example==1.0"]\n', encoding="utf-8"
+        )
+        self.respond([{"vulns": [{"id": "GHSA-demo"}, {"id": "GHSA-demo"}, {"id": "PYSEC-demo"}]}])
+        code, report, _ = self.run_scan("--check-advisories")
+        self.assertEqual(code, 1)
+        self.lookup.assert_called_once()
+        self.assertEqual(report["gate"]["warnings"], 2)
+        self.assertEqual({finding["rule"] for finding in report["findings"]}, {"GHSA-demo", "PYSEC-demo"})
+        for finding in report["findings"]:
+            self.assertEqual(finding["path"], "pyproject.toml")
+            self.assertEqual(finding["related_paths"], ["requirements.txt"])
+            self.assertTrue(finding["documentation_url"].endswith(finding["rule"]))
+
     def test_partial_lookup_omits_unpinned_and_direct_urls(self):
         self.requirements.write_text(
             "checked==1.0\nranged>=1\nwildcard==1.*\ndirect @ https://example.com/private\n",

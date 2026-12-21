@@ -78,15 +78,19 @@ def check_advisories(dependencies):
     findings = []
     for pin, identifiers in zip(pins, results, strict=True):
         name, version = pin
-        for manifest in sorted(manifests_by_pin[pin]):
-            for identifier in identifiers:
-                findings.append({
-                    "rule": identifier, "category": "dependency", "severity": "warning",
-                    "path": manifest, "line": 0, "column": 0,
-                    "message": f"{name} {version} has a known advisory.",
-                    "suggested_action": f"Review OSV advisory {identifier} for affected and fixed versions.",
-                    "analyser": "osv",
-                })
+        manifest, *related = sorted(manifests_by_pin[pin])
+        for identifier in identifiers:
+            findings.append({
+                "rule": identifier, "category": "dependency", "severity": "warning",
+                "path": manifest, "line": 0, "column": 0,
+                "message": f"{name} {version} has a known advisory.",
+                "suggested_action": "Check the advisory for affected versions and an available fix. "
+                                    "If a compatible fixed version exists, update the pins in all listed "
+                                    "manifests, run project tests, and scan again.",
+                "documentation_url": f"https://osv.dev/vulnerability/{identifier}",
+                "related_paths": related,
+                "analyser": "osv",
+            })
     status = "complete" if pins else "no_inputs"
     if skipped:
         status = "partial" if pins else "unavailable"

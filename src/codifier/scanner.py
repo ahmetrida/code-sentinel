@@ -16,6 +16,17 @@ RUFF_CWD = Path(__file__).resolve().parent
 RUFF_MODULE = (sys.executable, "-m", "ruff")
 RUFF_RULE_DOCS = "https://docs.astral.sh/ruff/rules/"
 RUFF_GUIDANCE = {
+    "S101": (
+        "assert",
+        "Check whether the assertion enforces a condition the application needs at runtime. "
+        "For required checks, use an explicit condition and handle failure. Assertions in tests "
+        "may be intentional.",
+    ),
+    "S105": (
+        "hardcoded-password-string",
+        "Check whether the string is a real secret or a test value. For a real credential, "
+        "replace it with a runtime secret and rotate the exposed value.",
+    ),
     "S603": (
         "subprocess-without-shell-equals-true",
         "Check whether external input can choose the command or its arguments. "

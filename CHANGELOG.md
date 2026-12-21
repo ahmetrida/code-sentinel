@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Replace the HTML overview with an offline dashboard. Add quality metrics, finding distributions, searchable and expandable findings, and light and dark themes.
+- Preview a report locally with `codifier view`. Use `--quiet` or `--verbose` to control scan output.
+- Export SARIF 2.1.0 findings for GitHub Code Scanning. Count each OSV advisory once per package version and list all matching manifests. Add guidance for assertions and hardcoded passwords.
+- Update GitHub Actions to Node 24 versions.
 
 ## v0.2.0
 

@@ -97,6 +97,8 @@ def render_terminal(report):
         if "documentation_url" in finding:
             lines.append(f"  Suggested action: {finding['suggested_action']}")
             lines.append(f"  Rule documentation: {finding['documentation_url']}")
+        if finding.get("related_paths"):
+            lines.append(f"  Also declared in: {', '.join(finding['related_paths'])}")
     if comparison is not None:
         for finding in comparison["resolved_findings"]:
             lines.append(f"[resolved] {finding['path']}:{finding['line']}:{finding['column']} {finding['rule']}")

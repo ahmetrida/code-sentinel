@@ -13,11 +13,14 @@ from .dependencies import inventory, read_project_manifest
 from .gates import evaluate
 from .provenance import scan_provenance
 from .reporting import make_report, render_html, render_json, render_terminal
+from .sarif import render_sarif
 from .scanner import scan_project
 from .settings import project_settings
 from .viewer import view_report
 
-RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_html}
+RENDERERS = {
+    "terminal": render_terminal, "json": render_json, "html": render_html, "sarif": render_sarif,
+}
 EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
 
 def main(argv=None):
