@@ -99,7 +99,7 @@ max_warnings = 2
 min_coverage = 80
 ```
 
-`exclude` uses exact file or directory paths relative to the scan root, with `/` as the separator. Built-in exclusions still apply. `select` chooses Ruff rule codes or prefixes. Duplicate detection and other enabled checks still run. Omit settings to use the defaults. Command-line gate thresholds override project values. Save a new baseline after changing exclusions or Ruff rules.
+`exclude` uses exact file or directory paths relative to the scan root, with `/` as the separator. Built-in exclusions still apply. `select` chooses Ruff rule codes or prefixes. Duplicate detection and other enabled checks still run. Omit settings to use the defaults. Command-line gate thresholds override project values. Set the thresholds explicitly in CI when scanning pull requests. Save a new baseline after changing exclusions or Ruff rules.
 
 ## Development
 
