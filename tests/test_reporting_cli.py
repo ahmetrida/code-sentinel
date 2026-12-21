@@ -62,7 +62,7 @@ class ReportingCliTests(unittest.TestCase):
         self.assertEqual(report["gate"]["failures"], [reason])
         code, html, _ = self.run_scan("--format", "html")
         self.assertEqual(code, 1)
-        for text in ("<strong>COMPLETED</strong>", "<strong>FAILED</strong>", reason):
+        for text in ('class="badge completed">Completed', 'class="badge failed">Failed', reason):
             self.assertIn(text, html)
 
     def test_scan_without_supported_files_cannot_pass(self):
@@ -127,8 +127,10 @@ class ReportingCliTests(unittest.TestCase):
         self.assertTrue(metadata["versions"]["python"])
         self.assertTrue(metadata["started_at"].endswith("+00:00"))
         self.assertGreaterEqual(metadata["duration_seconds"], 0)
-        self.assertIn("Total Findings<strong>2</strong>", html)
+        self.assertIn(">2 current findings</span>", html)
         self.assertIn("topic/&lt;example&gt;", html)
+        self.assertIn('<use href="#icon-code-logo">', html)
+        self.assertIn('href="https://github.com/ahmetrida/codifier" rel="noreferrer">Codifier On GitHub', html)
 
     def test_report_without_git_metadata_still_completes(self):
         with patch("codifier.provenance._git_value", return_value=None):
@@ -187,6 +189,7 @@ class ReportingCliTests(unittest.TestCase):
         self.assertIn("<title>Codifier | Scan Report</title>", report)
         self.assertIn("&lt;script&gt;", report)
         self.assertNotIn("<script>", report)
+        self.assertEqual(report.count('<script type="text/javascript">'), 1)
         self.assertNotIn("private-token", report)
         code, output, _ = self.run_scan("--format", "html", "--output", output_path)
         self.assertEqual((code, output), (2, ""))
