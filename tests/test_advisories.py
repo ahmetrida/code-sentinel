@@ -72,6 +72,12 @@ class AdvisoryTests(unittest.TestCase):
         self.assertEqual(report["advisory_check"]["status"], "unavailable")
         self.lookup.assert_not_called()
 
+    def test_no_declarations_reports_no_inputs_without_querying_osv(self):
+        code, report, _ = self.run_scan("--check-advisories")
+        self.assertEqual(code, 0)
+        self.assertEqual(report["advisory_check"], {"status": "no_inputs", "checked": 0, "skipped": 0})
+        self.lookup.assert_not_called()
+
     def test_truncated_and_invalid_responses_make_scan_incomplete(self):
         self.requirements.write_text("example==1.0\n", encoding="utf-8")
         for results in ([], [{"next_page_token": "more"}], [{"vulns": [{"id": "<script>"}]}]):
