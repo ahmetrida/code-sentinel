@@ -4,6 +4,7 @@ import json
 import re
 
 from .scanner import RUFF_RULE_DOCS
+from .baseline import FINDING_ID_VERSION, identify_findings
 
 
 def safe_requirement(requirement):
@@ -18,6 +19,7 @@ def safe_requirement(requirement):
 def make_report(findings, dependencies, coverage, gate, thresholds, scan_summary, advisory_check=None):
     return {
         "schema_version": 1,
+        "finding_id_version": FINDING_ID_VERSION,
         "scan": scan_summary,
         "gate": gate,
         "thresholds": thresholds,
@@ -25,7 +27,7 @@ def make_report(findings, dependencies, coverage, gate, thresholds, scan_summary
         "advisory_check": advisory_check if advisory_check is not None else {
             "status": "disabled", "checked": 0, "skipped": 0,
         },
-        "findings": findings,
+        "findings": identify_findings(findings),
         "dependencies": [
             {**entry, "requirement": safe_requirement(entry["requirement"])}
             for entry in dependencies
@@ -64,6 +66,11 @@ def _threshold_label(thresholds):
             f"Minimum coverage: {coverage}")
 
 
+def _baseline_label(comparison):
+    return (f"{comparison['new']} new, {comparison['existing']} existing, "
+            f"{comparison['resolved']} resolved")
+
+
 def render_terminal(report):
     scan = report["scan"]
     lines = [f"Scan: {scan['status'].upper()}",
@@ -72,12 +79,19 @@ def render_terminal(report):
              _threshold_label(report["thresholds"]),
              f"Line coverage: {_coverage_label(report['coverage'])}",
              f"Dependency advisories: {_advisory_label(report['advisory_check'])}"]
+    comparison = report.get("baseline")
+    if comparison is not None:
+        lines.append(f"Baseline comparison: {_baseline_label(comparison)}")
     for finding in report["findings"]:
-        lines.append(f"{finding['path']}:{finding['line']}:{finding['column']} "
+        status = f"[{finding['baseline_status']}] " if comparison is not None else ""
+        lines.append(f"{status}{finding['path']}:{finding['line']}:{finding['column']} "
                      f"{finding['rule']} {finding['message']}")
         if "documentation_url" in finding:
             lines.append(f"  Suggested action: {finding['suggested_action']}")
             lines.append(f"  Rule documentation: {finding['documentation_url']}")
+    if comparison is not None:
+        for finding in comparison["resolved_findings"]:
+            lines.append(f"[resolved] {finding['path']}:{finding['line']}:{finding['column']} {finding['rule']}")
     lines.append(f"{len(report['findings'])} finding(s)")
     lines.extend(report["gate"]["failures"])
     lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
@@ -113,8 +127,22 @@ def render_html(report):
     limitations = "".join(f"<li>{cell(note)}</li>" for note in report["limitations"])
     scan = report["scan"]
     empty_findings = "No Python files were analysed." if scan["status"] == "unsupported" else "No findings."
+    comparison = report.get("baseline")
+    baseline_summary = baseline_column = resolved = ""
+    baseline_keys = ()
+    if comparison is not None:
+        baseline_summary = f"<h2>Baseline Comparison</h2><p>{cell(_baseline_label(comparison))}</p>"
+        baseline_column = "<th>Baseline</th>"
+        baseline_keys = ("baseline_status",)
+        if comparison["resolved"]:
+            resolved_rows = rows(comparison["resolved_findings"], ("path", "line", "rule"), "")
+            resolved = (
+                '<h2>Resolved Findings</h2><div class="scroll"><table><thead>'
+                '<tr><th>Previous File</th><th>Previous Line</th><th>Rule</th></tr></thead>'
+                f'<tbody>{resolved_rows}</tbody></table></div>'
+            )
     findings = rows(report["findings"], ("path", "line", "column", "rule", "category",
-                    "severity", "message", "suggested_action", "analyser"), empty_findings)
+                    "severity", *baseline_keys, "message", "suggested_action", "analyser"), empty_findings)
     dependencies = rows(report["dependencies"], ("manifest", "group", "requirement"),
                         "No supported declarations found.")
     return f"""<!doctype html>
@@ -143,9 +171,11 @@ th {{background:#8882}} h2 {{margin-top:2rem}}
 </section>
 <h2>Gate Details</h2><p>{cell(_threshold_label(report['thresholds']))}</p>
 <ul>{failures or '<li>No threshold failures.</li>'}</ul>
+{baseline_summary}
 <h2>Findings</h2><div class="scroll"><table><thead><tr>
-<th>File</th><th>Line</th><th>Column</th><th>Rule</th><th>Category</th><th>Severity</th><th>Finding</th><th>Suggested Action</th><th>Analyser</th>
+<th>File</th><th>Line</th><th>Column</th><th>Rule</th><th>Category</th><th>Severity</th>{baseline_column}<th>Finding</th><th>Suggested Action</th><th>Analyser</th>
 </tr></thead><tbody>{findings}</tbody></table></div>
+{resolved}
 <h2>Dependency Inventory</h2><p>Advisory check: {cell(_advisory_label(report["advisory_check"]))}</p><div class="scroll"><table><thead><tr><th>Manifest</th><th>Group</th><th>Requirement</th></tr></thead><tbody>{dependencies}</tbody></table></div>
 <h2>Limitations</h2><ul>{limitations}</ul>
 </body></html>"""
