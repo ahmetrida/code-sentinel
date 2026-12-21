@@ -1,14 +1,17 @@
 """Command-line entry point."""
 import argparse
+from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import sys
+from time import perf_counter
 
 from .advisories import check_advisories
 from .baseline import compare_findings, load_baseline
 from .coverage import read_coverage
 from .dependencies import inventory
 from .gates import evaluate
+from .provenance import scan_provenance
 from .reporting import make_report, render_html, render_json, render_terminal
 from .scanner import scan_project
 
@@ -36,6 +39,8 @@ def main(argv=None):
         "min_coverage": args.min_coverage,
     }
     try:
+        started = datetime.now(timezone.utc)
+        clock = perf_counter()
         baseline = load_baseline(args.baseline) if args.baseline is not None else None
         root = args.root.resolve(strict=True)
         coverage = read_coverage(args.coverage)
@@ -62,6 +67,9 @@ def main(argv=None):
         scan_summary = {"status": scan_status, "python_files": python_files}
         report = make_report(findings, dependencies, coverage, gate, thresholds,
                              scan_summary, advisory_check)
+        report["metadata"] = scan_provenance(root)
+        report["metadata"]["started_at"] = started.isoformat(timespec="seconds")
+        report["metadata"]["duration_seconds"] = round(perf_counter() - clock, 3)
         if baseline is not None:
             report["baseline"] = compare_findings(report, baseline)
         rendered = RENDERERS[args.format](report)

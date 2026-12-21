@@ -109,6 +109,33 @@ class ReportingCliTests(unittest.TestCase):
         self.assertEqual((code, output), (2, ""))
         self.assertIn("Check the --coverage path or generate the XML first", errors)
 
+    def test_report_overview_shares_counts_and_provenance(self):
+        self.source.write_text("import os\nassert True\n", encoding="utf-8")
+        git_values = ["a" * 40, "topic/<example>"]
+        with patch("codifier.provenance._git_value", side_effect=git_values * 2):
+            code, output, errors = self.run_scan("--format", "json")
+            _, html, _ = self.run_scan("--format", "html")
+        self.assertEqual((code, errors), (1, ""))
+        report = json.loads(output)
+        self.assertEqual(report["finding_counts"], {
+            "total": 2, "by_category": {"maintainability": 1, "security": 1},
+            "by_severity": {"warning": 2},
+        })
+        metadata = report["metadata"]
+        self.assertEqual(metadata["project"], self.root.name)
+        self.assertEqual(metadata["git"], {"branch": "topic/<example>", "commit": "a" * 40})
+        self.assertTrue(metadata["versions"]["python"])
+        self.assertTrue(metadata["started_at"].endswith("+00:00"))
+        self.assertGreaterEqual(metadata["duration_seconds"], 0)
+        self.assertIn("Total Findings<strong>2</strong>", html)
+        self.assertIn("topic/&lt;example&gt;", html)
+
+    def test_report_without_git_metadata_still_completes(self):
+        with patch("codifier.provenance._git_value", return_value=None):
+            code, output, errors = self.run_scan("--format", "json")
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(json.loads(output)["metadata"]["git"], {"branch": None, "commit": None})
+
     def test_subprocess_findings_have_distinct_guidance(self):
         self.source.write_text(
             'import subprocess\n\ndef inspect(path):\n    subprocess.run(["tool", path])\n',
