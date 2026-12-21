@@ -73,12 +73,15 @@ def _baseline_label(comparison):
 
 def render_terminal(report):
     scan = report["scan"]
+    gate = report["gate"]
     lines = [f"Scan: {scan['status'].upper()}",
              f"Python files analysed: {scan['python_files']}",
-             f"Quality gate: {report['gate']['status'].upper()}",
+             f"Quality gate: {gate['status'].upper()}",
              _threshold_label(report["thresholds"]),
              f"Line coverage: {_coverage_label(report['coverage'])}",
              f"Dependency advisories: {_advisory_label(report['advisory_check'])}"]
+    if gate.get("scope") == "new_findings":
+        lines.append("Finding limits apply to new findings only.")
     comparison = report.get("baseline")
     if comparison is not None:
         lines.append(f"Baseline comparison: {_baseline_label(comparison)}")
@@ -93,7 +96,7 @@ def render_terminal(report):
         for finding in comparison["resolved_findings"]:
             lines.append(f"[resolved] {finding['path']}:{finding['line']}:{finding['column']} {finding['rule']}")
     lines.append(f"{len(report['findings'])} finding(s)")
-    lines.extend(report["gate"]["failures"])
+    lines.extend(gate["failures"])
     lines.append(f"{len(report['dependencies'])} declared dependency entry(s)")
     for entry in report["dependencies"]:
         lines.append(f"{entry['manifest']} [{entry['group']}]: {entry['requirement']}")
@@ -123,6 +126,7 @@ def render_html(report):
                            f'<tr><td colspan="{len(keys)}">{cell(empty)}</td></tr>')
 
     gate = report["gate"]
+    gate_scope = "<p>Finding limits apply to new findings only.</p>" if gate.get("scope") == "new_findings" else ""
     failures = "".join(f"<li>{cell(reason)}</li>" for reason in gate["failures"])
     limitations = "".join(f"<li>{cell(note)}</li>" for note in report["limitations"])
     scan = report["scan"]
@@ -170,6 +174,7 @@ th {{background:#8882}} h2 {{margin-top:2rem}}
 <div>Line Coverage<strong>{cell(_coverage_label(report['coverage']))}</strong></div>
 </section>
 <h2>Gate Details</h2><p>{cell(_threshold_label(report['thresholds']))}</p>
+{gate_scope}
 <ul>{failures or '<li>No threshold failures.</li>'}</ul>
 {baseline_summary}
 <h2>Findings</h2><div class="scroll"><table><thead><tr>
