@@ -4,6 +4,7 @@
 
 - Add specific next steps and Ruff rule links for common findings, including the S603 and S607 subprocess warnings.
 - Distinguish advisory checks with no eligible declarations from completed lookups. Explain when a coverage XML file is missing.
+- Compare a scan with a saved JSON baseline and show new, existing, and resolved findings in terminal, HTML, and JSON reports.
 
 ## v0.1.1
 

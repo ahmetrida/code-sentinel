@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 from .advisories import check_advisories
+from .baseline import compare_findings, load_baseline
 from .coverage import read_coverage
 from .dependencies import inventory
 from .gates import evaluate
@@ -27,6 +28,7 @@ def main(argv=None):
     command.add_argument("--min-coverage", type=float, help="Require this line coverage percentage")
     command.add_argument("--check-advisories", action="store_true",
                          help="Send exact PyPI package pins to OSV for advisory checks")
+    command.add_argument("--baseline", type=Path, help="Compare findings with a saved JSON report")
     args = parser.parse_args(argv)
     thresholds = {
         "max_errors": args.max_errors,
@@ -34,6 +36,7 @@ def main(argv=None):
         "min_coverage": args.min_coverage,
     }
     try:
+        baseline = load_baseline(args.baseline) if args.baseline is not None else None
         root = args.root.resolve(strict=True)
         coverage = read_coverage(args.coverage)
         findings, python_files = scan_project(root)
@@ -59,6 +62,8 @@ def main(argv=None):
         scan_summary = {"status": scan_status, "python_files": python_files}
         report = make_report(findings, dependencies, coverage, gate, thresholds,
                              scan_summary, advisory_check)
+        if baseline is not None:
+            report["baseline"] = compare_findings(report, baseline)
         rendered = RENDERERS[args.format](report)
         if args.output is None:
             sys.stdout.write(rendered)

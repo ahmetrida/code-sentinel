@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .baseline import finding_fingerprint
 from .duplication import detect_duplicates
 
 EXCLUDED = {".git", ".venv", "venv", "__pycache__", ".ruff_cache", ".pytest_cache", "node_modules", "build", "dist"}
@@ -102,7 +103,9 @@ def scan_project(root: Path):
         )
         if result.returncode not in (0, 1):
             raise RuntimeError(f"Ruff failed for {relative}")
-        for item in json.loads(result.stdout):
+        diagnostics = json.loads(result.stdout)
+        source_lines = data.splitlines() if diagnostics else []
+        for item in diagnostics:
             rule = item.get("code") or "invalid-syntax"
             finding = {
                 "rule": rule, "category": ("security" if rule.startswith("S") else
@@ -118,5 +121,10 @@ def scan_project(root: Path):
                 slug, action = RUFF_GUIDANCE[rule]
                 finding["suggested_action"] = action
                 finding["documentation_url"] = RUFF_RULE_DOCS + slug + "/"
+            line = finding["line"]
+            context = source_lines[line - 1].strip() if 1 <= line <= len(source_lines) else b""
+            finding["fingerprint"] = finding_fingerprint(
+                finding, context + b"\0" + item["message"].encode("utf-8", errors="surrogatepass")
+            )
             findings.append(finding)
     return findings + detect_duplicates(sources), len(sources)
