@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add specific next steps and Ruff rule links for common findings, including the S603 and S607 subprocess warnings.
+- Distinguish advisory checks with no eligible declarations from completed lookups. Explain when a coverage XML file is missing.
+
 ## v0.1.1
 
 - Rename the project, Python package, and command to Codifier. Install the new package and use `codifier scan` in terminal scripts and CI.

@@ -12,6 +12,30 @@ MAX_BYTES = 2_000_000
 MAX_FILES = 1000
 RUFF_CWD = Path(__file__).resolve().parent
 RUFF_MODULE = (sys.executable, "-m", "ruff")
+RUFF_RULE_DOCS = "https://docs.astral.sh/ruff/rules/"
+RUFF_GUIDANCE = {
+    "S603": (
+        "subprocess-without-shell-equals-true",
+        "Check whether external input can choose the command or its arguments. "
+        "Keep the program fixed, validate inputs against the values the program expects, "
+        "and pass arguments as a list.",
+    ),
+    "S607": (
+        "start-process-with-partial-path",
+        "Check which executable the program will find on PATH. Use a trusted absolute "
+        "path or resolve the executable from an approved installation directory.",
+    ),
+    "F401": (
+        "unused-import",
+        "Remove the unused import. If it is part of the module's public API, "
+        "make the re-export explicit and check that callers can still import it.",
+    ),
+    "C901": (
+        "complex-structure",
+        "Identify which branches handle separate tasks. Extract those tasks into "
+        "small functions and test the original decision paths.",
+    ),
+}
 
 
 def _ruff_command():
@@ -80,7 +104,7 @@ def scan_project(root: Path):
             raise RuntimeError(f"Ruff failed for {relative}")
         for item in json.loads(result.stdout):
             rule = item.get("code") or "invalid-syntax"
-            findings.append({
+            finding = {
                 "rule": rule, "category": ("security" if rule.startswith("S") else
                              "maintainability" if rule.startswith("C90") or rule == "F401"
                              else "reliability"),
@@ -89,5 +113,10 @@ def scan_project(root: Path):
                 "column": item["location"]["column"],
                 "message": item["message"], "suggested_action": "Review the Ruff rule and correct the source.",
                 "analyser": "ruff",
-            })
+            }
+            if rule in RUFF_GUIDANCE:
+                slug, action = RUFF_GUIDANCE[rule]
+                finding["suggested_action"] = action
+                finding["documentation_url"] = RUFF_RULE_DOCS + slug + "/"
+            findings.append(finding)
     return findings + detect_duplicates(sources), len(sources)

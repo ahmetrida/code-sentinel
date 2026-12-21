@@ -8,7 +8,13 @@ MAX_BYTES = 2_000_000
 def read_coverage(path):
     if path is None:
         return {"status": "unavailable", "line_rate": None}
-    if path.is_symlink() or not path.is_file():
+    if path.is_symlink():
+        raise ValueError("Coverage input must be a regular file.")
+    if not path.exists():
+        raise ValueError(
+            "Coverage XML file not found. Check the --coverage path or generate the XML first."
+        )
+    if not path.is_file():
         raise ValueError("Coverage input must be a regular file.")
     with path.open("rb") as stream:
         data = stream.read(MAX_BYTES + 1)

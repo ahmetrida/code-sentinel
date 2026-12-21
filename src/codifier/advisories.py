@@ -87,7 +87,7 @@ def check_advisories(dependencies):
                     "suggested_action": f"Review OSV advisory {identifier} for affected and fixed versions.",
                     "analyser": "osv",
                 })
-    status = "complete"
+    status = "complete" if pins else "no_inputs"
     if skipped:
         status = "partial" if pins else "unavailable"
     return findings, {"status": status, "checked": len(pins), "skipped": skipped}
