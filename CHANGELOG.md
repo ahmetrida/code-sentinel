@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.1
 
 - Show a short terminal summary by default. Use `--verbose` for detailed findings.
 - Label production and test findings, distinguish directly detected syntax errors and advisory matches from findings that need review, and omit direct assertions in conventional test functions.
