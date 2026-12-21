@@ -8,7 +8,7 @@ codifier scan . --format json --output codifier-baseline.json
 
 Check that the scan status is `completed`. A failed quality gate can still produce a valid baseline. Review the report for project details before committing it to the repository. Generate it with the same Ruff version and advisory setting used in CI.
 
-Add the workflow below to the project. Set the Ruff pin to the version used for the baseline. The example reads the baseline from the pull request's base commit, so edits to the baseline in the PR do not set its own gate. The workflow summarises counts without posting source or finding messages.
+Add the workflow below to the project. Set the Ruff pin to the version used for the baseline. The example reads the baseline from the pull request's base commit and sets gate thresholds on the command line. The workflow summarises counts without posting source or finding messages.
 
 ```yaml
 name: Codifier New Findings
@@ -36,7 +36,8 @@ jobs:
           report="$RUNNER_TEMP/codifier-report.json"
           git show "$BASE_SHA:codifier-baseline.json" > "$baseline"
           result=0
-          codifier scan . --baseline "$baseline" --gate-new-findings --format json > "$report" || result=$?
+          codifier scan . --baseline "$baseline" --gate-new-findings \
+            --max-errors 0 --max-warnings 0 --format json > "$report" || result=$?
           if [ -s "$report" ]; then
             python -I - "$report" >> "$GITHUB_STEP_SUMMARY" <<'PY'
           import json

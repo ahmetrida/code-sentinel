@@ -4,6 +4,7 @@
 
 - Add a compact HTML overview with finding counts and baseline cards. Include scan timing, tool versions, and optional Git context in HTML and JSON reports.
 - Add specific next steps and Ruff rule links for common findings, including the S603 and S607 subprocess warnings.
+- Configure file exclusions, Ruff rules, and quality gate defaults in `pyproject.toml`. Reject baseline comparisons when scan scope differs.
 - Distinguish advisory checks with no eligible declarations from completed lookups. Explain when a coverage XML file is missing.
 - Compare a scan with a saved JSON baseline and show new, existing, and resolved findings in terminal, HTML, and JSON reports.
 - Optionally apply finding limits only to new findings. Add a GitHub Actions example that reads a trusted baseline and posts one job summary.

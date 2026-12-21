@@ -90,6 +90,21 @@ Use `--baseline baseline.json --gate-new-findings` to apply the error and warnin
 
 Finding IDs ignore line numbers. They use the rule, file path, and diagnostic context. A file rename or an edit on the flagged line can show up as a resolved finding plus a new one. Identical findings are counted separately.
 
+## Project Settings
+
+Add a `[tool.codifier]` table to the `pyproject.toml` in the folder being scanned.
+
+```toml
+[tool.codifier]
+exclude = ["generated", "src/legacy.py"]
+select = ["E9", "F", "C90", "S"]
+max_errors = 0
+max_warnings = 2
+min_coverage = 80
+```
+
+`exclude` uses exact file or directory paths relative to the scan root, with `/` as the separator. Built-in exclusions still apply. `select` chooses Ruff rule codes or prefixes. Duplicate detection and other enabled checks still run. Omit settings to use the defaults. Command-line gate thresholds override project values. Set the thresholds explicitly in CI when scanning pull requests. Save a new baseline after changing exclusions or Ruff rules.
+
 ## Development
 
 ```sh

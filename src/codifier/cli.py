@@ -9,11 +9,12 @@ from time import perf_counter
 from .advisories import check_advisories
 from .baseline import compare_findings, load_baseline
 from .coverage import read_coverage
-from .dependencies import inventory
+from .dependencies import inventory, read_project_manifest
 from .gates import evaluate
 from .provenance import scan_provenance
 from .reporting import make_report, render_html, render_json, render_terminal
 from .scanner import scan_project
+from .settings import project_settings
 
 RENDERERS = {"terminal": render_terminal, "json": render_json, "html": render_html}
 EXIT_CODES = {"passed": 0, "failed": 1, "incomplete": 2}
@@ -26,8 +27,8 @@ def main(argv=None):
     command.add_argument("--format", choices=RENDERERS, default="terminal")
     command.add_argument("--output", type=Path, help="Write to a new file instead of stdout")
     command.add_argument("--coverage", type=Path, help="Import an existing coverage XML report")
-    command.add_argument("--max-errors", type=int, default=0)
-    command.add_argument("--max-warnings", type=int, default=0)
+    command.add_argument("--max-errors", type=int)
+    command.add_argument("--max-warnings", type=int)
     command.add_argument("--min-coverage", type=float, help="Require this line coverage percentage")
     command.add_argument("--check-advisories", action="store_true",
                          help="Send exact PyPI package pins to OSV for advisory checks")
@@ -37,19 +38,20 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.gate_new_findings and args.baseline is None:
         command.error("--gate-new-findings requires --baseline")
-    thresholds = {
-        "max_errors": args.max_errors,
-        "max_warnings": args.max_warnings,
-        "min_coverage": args.min_coverage,
-    }
     try:
         started = datetime.now(timezone.utc)
         clock = perf_counter()
         baseline = load_baseline(args.baseline) if args.baseline is not None else None
         root = args.root.resolve(strict=True)
+        manifest = read_project_manifest(root)
+        scope, thresholds = project_settings(manifest)
+        for key in thresholds:
+            override = getattr(args, key)
+            if override is not None:
+                thresholds[key] = override
         coverage = read_coverage(args.coverage)
-        findings, python_files = scan_project(root)
-        dependencies = inventory(root)
+        findings, python_files = scan_project(root, excluded_paths=scope["exclude"], select=scope["select"])
+        dependencies = inventory(root, project_manifest=manifest)
         advisory_check = None
         if args.check_advisories and python_files:
             advisory_findings, advisory_check = check_advisories(dependencies)
@@ -71,6 +73,7 @@ def main(argv=None):
         scan_summary = {"status": scan_status, "python_files": python_files}
         report = make_report(findings, dependencies, coverage, gate, thresholds,
                              scan_summary, advisory_check)
+        report["scan_scope"] = scope
         report["metadata"] = scan_provenance(root)
         report["metadata"]["started_at"] = started.isoformat(timespec="seconds")
         report["metadata"]["duration_seconds"] = round(perf_counter() - clock, 3)

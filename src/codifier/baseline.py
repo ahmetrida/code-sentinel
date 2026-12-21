@@ -4,6 +4,8 @@ from hashlib import sha256
 import json
 import re
 
+from .settings import DEFAULT_SCAN_SCOPE
+
 FINDING_ID_VERSION = 1
 MAX_BASELINE_BYTES = 20_000_000
 FINDING_ID = re.compile(r"[0-9a-f]{64}:[1-9][0-9]*")
@@ -83,6 +85,8 @@ def _baseline_findings(report):
 def compare_findings(report, baseline):
     if _check_inputs(report, "Current") != _check_inputs(baseline, "Baseline"):
         raise ValueError("Use the same advisory check setting for the baseline and current scan.")
+    if report.get("scan_scope", DEFAULT_SCAN_SCOPE) != baseline.get("scan_scope", DEFAULT_SCAN_SCOPE):
+        raise ValueError("Use the same file exclusions and Ruff rule selection for both scans.")
     previous = _baseline_findings(baseline)
     counts = {"new": 0, "existing": 0}
     for item in report["findings"]:
