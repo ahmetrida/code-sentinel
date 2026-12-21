@@ -65,6 +65,27 @@ class ReportingCliTests(unittest.TestCase):
         for text in ('class="badge completed">Completed', 'class="badge failed">Failed', reason):
             self.assertIn(text, html)
 
+    def test_sarif_uses_relative_encoded_locations_and_preserves_exit_codes(self):
+        self.source.rename(self.root / "café example.py")
+        (self.root / "café example.py").write_text("import os\n", encoding="utf-8")
+        code, output, errors = self.run_scan("--format", "sarif")
+        self.assertEqual((code, errors), (1, ""))
+        self.assertNotIn(str(self.root), output)
+        sarif = json.loads(output)
+        self.assertEqual(sarif["version"], "2.1.0")
+        run, = sarif["runs"]
+        self.assertTrue(run["invocations"][0]["executionSuccessful"])
+        result, = run["results"]
+        self.assertEqual((result["ruleId"], result["level"]), ("F401", "warning"))
+        self.assertEqual(result["locations"][0]["physicalLocation"], {
+            "artifactLocation": {"uri": "caf%C3%A9%20example.py"},
+            "region": {"startLine": 1, "startColumn": 8},
+        })
+        self.assertTrue(result["partialFingerprints"]["codifierFindingId/v1"])
+        code, output, errors = self.run_scan("--format", "sarif", "--min-coverage", "80")
+        self.assertEqual((code, errors), (2, ""))
+        self.assertFalse(json.loads(output)["runs"][0]["invocations"][0]["executionSuccessful"])
+
     def test_scan_without_supported_files_cannot_pass(self):
         self.source.unlink()
         for filename in (None, "app.js"):

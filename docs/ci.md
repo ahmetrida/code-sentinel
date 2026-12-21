@@ -19,11 +19,11 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: python -m pip install "ruff==0.17.8" https://github.com/ahmetrida/codifier/archive/refs/tags/v0.2.0.zip
@@ -58,3 +58,50 @@ jobs:
 ```
 
 Exit code `1` means the gate failed. Exit code `2` means the scan was incomplete or the baseline could not be used. To make this job a merge requirement, select it in the repository's branch protection settings.
+
+## GitHub Code Scanning
+
+Codifier v0.3.0 adds SARIF 2.1.0 export. Run this from the checkout root so report paths match the repository. Use JSON or HTML for quality gate details and resolved findings.
+
+```sh
+codifier scan . --format sarif --output codifier.sarif
+```
+
+GitHub Code Scanning accepts SARIF in public repositories and in eligible private repositories with GitHub Code Security enabled. The workflow below runs on pushes to the default branch. It uploads results for both passing and failing gates and skips uploads for incomplete scans. It publishes finding messages and source locations to GitHub. Review the report before enabling uploads.
+
+```yaml
+name: Codifier Code Scanning
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install https://github.com/ahmetrida/codifier/archive/refs/tags/v0.3.0.zip
+      - name: Scan With Codifier
+        id: scan
+        shell: bash
+        run: |
+          result=0
+          codifier scan . --format sarif --output "$RUNNER_TEMP/codifier.sarif" || result=$?
+          if [ "$result" -gt 1 ]; then
+            exit "$result"
+          fi
+          echo "gate=$result" >> "$GITHUB_OUTPUT"
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/codifier.sarif
+      - name: Enforce Quality Gate
+        if: steps.scan.outputs.gate == '1'
+        run: exit 1
+```
